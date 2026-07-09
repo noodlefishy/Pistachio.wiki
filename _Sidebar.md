@@ -1,4 +1,4 @@
-# Pistachio OS Design Project ✨✨✨
+# Pistachio Project
 
 - [[Home]]
 
