@@ -62,7 +62,7 @@ _Note: if you dislike using a symlink you can find the executable at ./terminal/
 ## Step 3: Running Your First Commands!!!
 
 Now that your local `lx` command-line tool is ready, you can interact with the **Pistachio VM** and **Ink Assembly**
-compiler [terminal/src/main/kotlin/Main.kt].
+compiler.
 
 Verify the installation by bringing up the help menu!!
 
