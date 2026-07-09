@@ -54,9 +54,9 @@ Run the following command in your terminal:
 gradlew.bat installDist
 ```
 
-*Once completed, look in your root directory; you'll see a `lx` executable or `lx.bat` file! (
-terminal/build.gradle.kts).*
-*Note: if you dislike using a symlink you can find the executable at ./terminal/build/install/lx/bin/lx *
+_Once completed, look in your root directory; you'll see a `lx` executable or `lx.bat` file! (
+terminal/build.gradle.kts)._
+_Note: if you dislike using a symlink you can find the executable at ./terminal/build/install/lx/bin/lx_
 ---
 
 ## Step 3: Running Your First Commands!!!
