@@ -7,12 +7,12 @@ These are evaluated at compile-time and replace the symbol with the correspondin
 
 Useful for 2's complement maths, boolean logic, and bitwise operations.
 
-| Symbol  | Name        | Decimal  | Hex  | Description                                                               |
-|---------|-------------|----------|------|---------------------------------------------------------------------------|
-| `$AONS` | All Ons     | `-1`     | `0x` | Repersents -1 used for bitwise NOT operations<br/>Eg, `nand r1 r2 $AONS`. |
-| `$SBIT` | Sign Bit    | `-32767` | `0x` | The 16th (MSB). Used to check if a 16-bit number is negative.             |
-| `$MXIT` | Max Integer | `32767`  | `0x` | The largest possinle signed 16-bit value.                                 |
-| `$UNIT` | Unit Value  | `1`      | `0x` | The value 1. Useful for increments and 2's compliment's negation.         |
+| Symbol  | Name        | Decimal  | Hex      | Description                                                               |
+|---------|-------------|----------|----------|---------------------------------------------------------------------------|
+| `$AONS` | All Ons     | `-1`     | `0xFFFF` | Represents -1 used for bitwise NOT operations<br/>Eg, `nand r1 r2 $AONS`. |
+| `$SBIT` | Sign Bit    | `-32767` | `0x8000` | The 16th (MSB). Used to check if a 16-bit number is negative.             |
+| `$MXIT` | Max Integer | `32767`  | `0x7FFF` | The largest possible signed 16-bit value.                                 |
+| `$UNIT` | Unit Value  | `1`      | `0x0001` | The value 1. Useful for increments and 2's compliment's negation.         |
 
 ## Bitmasks
 

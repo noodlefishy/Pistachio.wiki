@@ -13,7 +13,7 @@ it needs to load the code into memory, allocate empty space, and provide debuggi
 
 ## LEAF FORMAT LAYOUT
 
-The lead is divided into structured blocks. Keep in mind the leaf is also 16 bit word, word-addressed.
+The leaf is divided into structured blocks. Keep in mind the leaf is also 16 bit word, word-addressed.
 
 1. Header (Metadata)
 2. Program Header Table (Segments)
@@ -25,7 +25,7 @@ The lead is divided into structured blocks. Keep in mind the leaf is also 16 bit
 
 | Word Offset | Name     | Description                                                    | Value Example     |
 |-------------|----------|----------------------------------------------------------------|-------------------|
-| `0x00`      | `h_magc` | A magic number to idenitfy the file format.                    | `0x1E00` ("LXOO") |
+| `0x00`      | `h_magc` | A magic number to identify the file format.                    | `0x1E00` ("LXOO") |
 | `0x01`      | `h_vers` | LEAF format version.                                           | `0x0002`          |
 | `0x02`      | `h_enty` | The **Entry Point**: The absoulte memory address for `main`.   | `0x3000`          |
 | `0x03`      | `h_phum` | Number of program headers (segments) in the table.             | `0x0002`          |
