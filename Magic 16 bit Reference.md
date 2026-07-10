@@ -1,5 +1,5 @@
-The **Inky Assembler**, provides several builtin constant variables known as _"Magic Values"_.  
-You can use these in your code by prefixing them with a `$`. (eg, `movi r1 $SBIT`).
+The **Inky Assembler** provides several built-in constant variables known as _"Magic Values"_.  
+You can use these in your code by prefixing them with a `$`. (eg, `movi r1, $SBIT`).
 
 These are evaluated at compile-time and replace the symbol with the corresponding 16-bit number.
 
@@ -7,16 +7,16 @@ These are evaluated at compile-time and replace the symbol with the correspondin
 
 Useful for 2's complement maths, boolean logic, and bitwise operations.
 
-| Symbol  | Name        | Decimal  | Hex      | Description                                                               |
-|---------|-------------|----------|----------|---------------------------------------------------------------------------|
-| `$AONS` | All Ons     | `-1`     | `0xFFFF` | Represents -1 used for bitwise NOT operations<br/>Eg, `nand r1 r2 $AONS`. |
-| `$SBIT` | Sign Bit    | `-32767` | `0x8000` | The 16th (MSB). Used to check if a 16-bit number is negative.             |
-| `$MXIT` | Max Integer | `32767`  | `0x7FFF` | The largest possible signed 16-bit value.                                 |
-| `$UNIT` | Unit Value  | `1`      | `0x0001` | The value 1. Useful for increments and 2's compliment's negation.         |
+| Symbol  | Name        | Decimal  | Hex      | Description                                                                   |
+|---------|-------------|----------|----------|-------------------------------------------------------------------------------|
+| `$AONS` | All Ons     | `-1`     | `0xFFFF` | Represents -1, used for bitwise NOT operations.<br/>eg, `nand r1, r2, $AONS`. |
+| `$SBIT` | Sign Bit    | `-32768` | `0x8000` | The 16th bit (MSB). Used to check if a 16-bit number is negative.             |
+| `$MXIT` | Max Integer | `32767`  | `0x7FFF` | The largest possible signed 16-bit value.                                     |
+| `$UNIT` | Unit Value  | `1`      | `0x0001` | The value 1. Useful for increments and 2's complement negation.               |
 
 ## Bitmasks
 
-Used to isolate Specific bits within a 16-bit word.
+Used to isolate specific bits within a 16-bit word.
 
 | Symbol   | Name                  | Decimal | Hex      | Mask Location  |
 |----------|:----------------------|---------|----------|----------------|

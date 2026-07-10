@@ -22,8 +22,6 @@ git clone --depth 1 https://github.com/noodlefishy/Pistachio
 cd Pistachio
 ```
 
-
-
 ---
 
 ## Step 2: Build and Install with Gradle
