@@ -50,7 +50,7 @@ Colours are stored in the  **RGB565** Format. This was to match the 16 bit word 
 
 Or apply the following algorithm.  
 $$
-((\text{red} \ll 11 ) \lor (\text{green} \ll 5 ) \lor (\text{blue})) = \text{Colour in base}_{10}
+\text{Colour in base}_{10} = ((\text{red} \ll 11 ) \lor (\text{green} \ll 5 ) \lor (\text{blue})) 
 $$
 You can refer to this website for assistance https://rgbcolorpicker.com/565.  
 
@@ -64,4 +64,21 @@ You can refer to this website for assistance https://rgbcolorpicker.com/565.
 - `0x001F` - Blue
 - `0x07FF` - Cyan
 - `0xFFFF` - White
+
+### Example: Drawing a green pixel at `(2,3)`
+
+$$
+\text{Address} = \text{0xFE00} + (3 * 8 + 2) = \text{0xFE1A}
+$$
+
+$$
+\text{Colour in base}_{10} = (( 0 \ll 11 ) \lor ( (2^6 - 1) \ll 5 ) \lor ( 0 )) = \text{0x07E0}
+$$
+
+
+```Ink Assembly
+movi r1, 0x07E0   // Green colour value
+movi r2, 0xFE1A   // Target address for pixel (2, 3)
+sw r1, r2, 0      // Write to MMIO buffer
+```
 
