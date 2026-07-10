@@ -22,10 +22,7 @@ git clone --depth 1 https://github.com/noodlefishy/Pistachio
 cd Pistachio
 ```
 
-<details>
-  <summary>--depth 1 if you're wondering</summary>
-  <sub>I am so confused why most getting started's don't use the --depth flag? the flag tells git to only clone the last commit, not to clone every commit, like bro if im cloning a project of course i don't want the whole history 🫩. Anyway, very unprofessional. My old project "Micro-vm" was way more formal. </sub>
-</details>
+
 
 ---
 
