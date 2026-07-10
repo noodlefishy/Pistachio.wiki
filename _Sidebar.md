@@ -14,6 +14,7 @@
 - [[Register Set]]
 - [[Core Instruction Set]]
 - [[Pseudo-Instructions & Macros]]
+- [[Magic 16 bit Reference]]
 - [[Calling Convention & ABI]]
 - [[Loomy Executable Arbitrary Format (LEAF)]]
 
@@ -25,7 +26,6 @@
 
 
 ## 5. Noteworthy Algorithms
-- [[Magic 16 bit Reference]]
 - [[2's Complement Subtraction & Comparison]]
 - [[Bitwise Arithmetic (Multiplication)]]
 - [[Emulating Bitwise Operations with NAND]]
