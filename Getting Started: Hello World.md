@@ -1,5 +1,3 @@
-# Getting Started!!!!! How to install & run
-
 I hope you find the **Pistachio VM** and **Ink Assembly** "ecosystem" fun to use!
 This guide will walk you through doing: the downloading, the compiling, and the running of programs on our custom 16-bit
 virtual machine ✨

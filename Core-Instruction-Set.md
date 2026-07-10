@@ -1,5 +1,3 @@
-# Core Instruction Set
-
 The Pistachio Virtual Machine utilises a very minimal architecture. There is exactly **8 core instructions** executed by
 hardware.  
 (Note: If you are looking for `push`, `pop`, `call`, `movi` etc, please see the [[Pseudo-Instructions & Macros]] page :

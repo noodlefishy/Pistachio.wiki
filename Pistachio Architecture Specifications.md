@@ -1,5 +1,3 @@
-# Pistachio Architecture Specifications
-
 The **Pistachio Virtual Machine** is a custom 16-bit Reduced Instruction Set Computer (RISC) architecture heavily
 inspired by the educational RiSC-16 by Bruce Jacob.  
 It is designed to be minimalistic yet fully functional, even being capable of running a kernel.

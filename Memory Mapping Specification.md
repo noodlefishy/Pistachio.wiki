@@ -1,5 +1,3 @@
-# Memory Mapping Specifications
-
 The Pistachio Virtual Machine uses a **16-bit memory model**. This memory is **word-addressed**.
 
 This allows every possible value from `0x0000` to `0xFFFF` to be addressable.

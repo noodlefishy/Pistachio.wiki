@@ -1,5 +1,3 @@
-# Calling Convention & ABI
-
 The Application Binary Interface (aka ABI) is the standard set of rules for how subroutines communicate with each other
 in
 Ink Assembly. By following these basic rules. You will guarantee that functions written in different files or even by
