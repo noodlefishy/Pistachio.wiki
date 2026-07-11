@@ -1,5 +1,5 @@
 Memory-Mapped I/O (MMIO) lets the CPU interact with hardware by reading from or writing to specific memory addresses (
-see [[Memory Mapping Specification.md]] for mapping ranges).
+see [[Memory Mapping Specification]] for mapping ranges).
 
 Writing to these specific addresses does not store data in RAM. It sends a signal directly to physical peripheral
 components!!
