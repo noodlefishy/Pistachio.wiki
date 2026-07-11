@@ -1,6 +1,7 @@
 # Pistachio Project
 
 - [[Home]]
+- [[Roadmap]]
 
 ## 1. Guides & Tutorials
 
