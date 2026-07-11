@@ -108,7 +108,13 @@ $$
 $$
 
 ```assembly
-movi r1, 0x07E0   // Green colour value
-movi r2, 0xFE1A   // Target address for pixel (2, 3)
-sw r1, r2, 0      // Write to MMIO buffer!
+movi r1 0x0001  
+movi r2 0xFF03 
+sw r1 r2 0        // Intisilaises the window
+
+movi r1 0xFF0F    // Loads the base address for the window
+addi r1 r1 27     // Makes it (4,4) (3 * 8 + 3)
+movi r2 0x07E0    // Green
+sw r2 r1 0        // add to window
+        
 ```
