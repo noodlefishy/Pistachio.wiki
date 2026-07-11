@@ -3,8 +3,8 @@ library and kernel design.
 
 ## The Ink Standard Library (Software Primitives)
 - [ ] **Advanced Maths (`maths.lx`)**
-    - [ ] Integer Division.
-    - [ ] Modulo via iterative subtraction.
+    - [x] Integer Division.
+    - [x] Modulo via long division.
     - [ ] Pseudo Random number generation
 - [ ] **Logical Operations (`logic.lx`)**
     - [ ] NOT, OR, AND, XOR
