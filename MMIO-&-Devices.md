@@ -66,7 +66,7 @@ The kernel reads this register to detect window lifecycle events.
 Each pixel coordinate `(x, y)` corresponds to a specific memory address:
 
 $$
-\text{Address} = \text{0xFE00} + (y \times 8 + x)
+\text{Address} = \text{0xFF0F} + (y \times 8 + x)
 $$
 
 - **Top Left pixel (0, 0)**: `0xFE00`
@@ -100,7 +100,7 @@ $$
 ### Example: Drawing a green pixel at `(2,3)`
 
 $$
-\text{Address} = \text{0xFE00} + (3 \times 8 + 2) = \text{0xFE1A}
+\text{Address} = \text{0xFF0F} + (3 \times 8 + 2) = \text{0xFE1A}
 $$
 
 $$
