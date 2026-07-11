@@ -46,3 +46,18 @@ graph TD
     ASID --> RestoreB
     RestoreB -->|jalr r0, r0, 15 <br/> RTI| B
 ```
+
+1. **Interruption**: A hardware timer interrupt fires, switching the cpu to Privileged mode and saving the `epc`.
+2. **Preservation**: The kernel saves `r1` until `r7` from the active process into a pcb.
+3. **Switch**: The scheduler runs, selects a process from **RunQ** and updates the Active **ASID**.
+4. **Restoration**: The kernel reads the incoming process's pcb and overwrites the physical cpu registers with new saved
+   values.
+5. **Return**: The kernel restores `epc` with the new process's **pcb_nxpc** and executes `syscall 15`, returning to
+   userland.
+
+## Assembly proof of concept
+
+The issue with saving registers is how does the kernel calculate memory addresses to save registers without overwriting
+the registers it is trying to save?
+
+I don't know yet - Saturday 11 July 02:30:22
