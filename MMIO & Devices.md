@@ -28,6 +28,39 @@ sw r1, r2, 0      // Prints 'A' to the screen!!
 
 An 8 x 8 graphical colour display mapped directly to a 64-word buffer.
 
+### MMIO Memory Layout
+
+| Memory Address     | Name      | Access Type  | Description                                                                             |
+|--------------------|-----------|--------------|-----------------------------------------------------------------------------------------|
+| `0xFF03`           | `DD_CTRL` | `Write-Only` | **Display Device Control**: Used to open/close/clear the window.                        |
+| `0xFF04`           | `DD_WIDT` | `Read-Only`  | **Display Device Width**: Returns the viewpoint's horizontal Resolution.                |
+| `0xFF05`           | `DD_HIGT` | `Read-Only`  | **Display Device Height**: Returns the viewpoint's vertical Resolution.                 |
+| `0xFF06`           | `DD_STUS` | `Read-Only`  | **Display Device Status**: Returns if the window is open on the host.                   |
+| `0xFF07`..`0xFF0D` | `-`       | _Reserved_   | Reserved for future use.                                                                |
+| `0xFF0F`..`0xFF4F` | `DD_FRBF` | `Read/Write` | **64-Word Display Device Frame Buffer**: Sequential pixel colour values for the window. |
+
+### Address Behaviours
+
+#### 1. DD_CTRL (`0xFF03`)
+
+Writing to this address fires a command to the device to control the UI of the window's canvas.
+
+- **Bit 0 (`0x0001`): Initialise the display**
+    - Writing `1` initialises and launches the window to the host's UI coroutine.
+    - Writing `0` immediately dismantles the window and cancels the coroutine.
+- **Bit 1 (`0x0002`): Clearing the screen**
+    - Writing `1` instantly fills the `Frame Buffer` with 0x0000 (black). Hardware automatically sets this back to `0`.
+- **Bit 2 (`0x0004`): Force Frame Refresh**
+    - Forces hardware to repaint the canvas. Hardware automatically sets this back to `0`.
+
+### 2. DD_STUS (`0xFF06`)
+
+The kernel reads this register to detect window lifecycle events.
+
+- **Bit 0 (`0x0001`): Is the window open?**
+  - Returns `1` if window is open on host machine.
+  - Returns `0` if window is closed on host machine. 
+
 ### Address Mapping
 
 Each pixel coordinate `(x, y)` corresponds to a specific memory address:
