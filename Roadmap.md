@@ -2,10 +2,10 @@ Technical road map for the project's upcoming development milestones for the Pis
 library and kernel design.
 
 ## The Ink Standard Library (Software Primitives)
-- [ ] **Advanced Maths (`maths.lx`)**
+- [x] **Advanced Maths (`maths.lx`)**
     - [x] Integer Division.
     - [x] Modulo via long division.
-    - [ ] Pseudo Random number generation
+    - [x] Pseudo Random number generation
 - [ ] **Logical Operations (`logic.lx`)**
     - [ ] NOT, OR, AND, XOR
     - [ ] Bit-shifts using pure NAND
