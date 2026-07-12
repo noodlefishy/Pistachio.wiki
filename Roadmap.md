@@ -7,7 +7,7 @@ library and kernel design.
     - [x] Modulo via long division.
     - [x] Pseudo Random number generation
 - [ ] **Logical Operations (`logic.lx`)**
-    - [ ] NOT, OR, AND, XOR
+    - [x] NOT, OR, AND, XOR
     - [ ] Bit-shifts using pure NAND
 - [ ] **String Manipulation (`string.lx`)**
     - [ ] `str_len`, `str_cmp`, `str_cat`
