@@ -32,8 +32,8 @@ time.
 
 ```assembly
     // Calling a multiplication subroutine. (r1 = r1 * r2)
-    movi r1, 10        // Argument 1
-    movi r2, 5         // Argument 2
+    movi r1, #10        // Argument 1
+    movi r2, #5         // Argument 2
     
     call math_multiply // Jumps to target and saves return address in r7!
 
@@ -60,7 +60,7 @@ math_multiply:
     pop r4
     
     // 4. Return to caller 
-    ret     // Expands to: jalr r0, r7, 0
+    ret     // Expands to: jalr r0, r7, #0
 ```
 
 *(If you forget `ret`, you might end up with arbitrary code execution or an infinite loop, depending on linking

@@ -4,7 +4,10 @@ see [[Memory Mapping Specification]] for mapping ranges).
 Writing to these specific addresses does not store data in RAM. It sends a signal directly to physical peripheral
 components!!
 
-## Terminal STDIN/STDOUT/STDERR
+## Terminal STDIN/STDOUT/STDERR (TODO partially implemented)
+
+> WARNING! This is partially implemented, this is just a proof of concept.
+
 
 The console handles standard character I/O.
 
@@ -17,14 +20,14 @@ The console handles standard character I/O.
 ### Example: Printing a character
 
 ```assembly
-movi r1, 65       // ASCII code for 'A'
-movi r2, 0xFF00   // Console MMIO Write Address
-sw r1, r2, 0      // Prints 'A' to the screen!!
+movi r1, #65          // ASCII code for 'A'
+movi r2, 0xFF00       // Console MMIO Write Address
+sw r1, [r2 + 0]       // Prints 'A' to the screen!!
 ```
 
-## Display Device (TODO, not yet implemented)
+## Display Device (TODO, partially implemented)
 
-> WARNING! This is not yet implemented, this is just a proof of concept.
+> WARNING! This is partially implemented, this is just a proof of concept.
 
 An 8 x 8 graphical colour display mapped directly to a 64-word buffer.
 
@@ -110,11 +113,11 @@ $$
 ```assembly
 movi r1 0x0001  
 movi r2 0xFF03 
-sw r1 r2 0        // Intisilaises the window
+sw r1 [r2 + #0]        // Intisilaises the window
 
 movi r1 0xFF0F    // Loads the base address for the window
-addi r1 r1 27     // Makes it (4,4) (3 * 8 + 3)
+addi r1 r1 #27     // Makes it (4,4) (3 * 8 + 3)
 movi r2 0x07E0    // Green
-sw r2 r1 0        // add to window
+sw r2 [r1 + 0]        // add to window
         
 ```
