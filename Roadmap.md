@@ -14,10 +14,10 @@ library and kernel design.
     - [x] `str_cmp`
     - [x] `str_cat`
     - [x] `str_cpy`
-- [ ] **Formatting (`fmt.lx`)**
-    - [ ] ASCII Extended to Number
-    - [ ] Number to ASCII
-    - [ ] Hex conversions
+- [x] **Formatting (`fmt.lx`)**
+    - [x] ASCII Extended to Number
+    - [x] Number to ASCII
+    - [x] Hex conversions
 - [ ] **Data Structures (`structs.lx`)**
   - [ ] Array functions
   - [ ] Linked Lists
