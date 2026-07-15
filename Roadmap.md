@@ -9,11 +9,11 @@ library and kernel design.
 - [x] **Logical Operations (`logic.lx`)**
     - [x] NOT, OR, AND, XOR
     - [x] Bit-shifts using pure NAND
-- [ ] **String Manipulation (`string.lx`)**
+- [x] **String Manipulation (`string.lx`)**
     - [x] `str_len`
     - [x] `str_cmp`
-    - [ ] `str_cat`
-    - [ ] `str_cpy`
+    - [x] `str_cat`
+    - [x] `str_cpy`
 - [ ] **Formatting (`fmt.lx`)**
     - [ ] ASCII Extended to Number
     - [ ] Number to ASCII
