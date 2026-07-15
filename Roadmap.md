@@ -6,13 +6,18 @@ library and kernel design.
     - [x] Integer Division.
     - [x] Modulo via long division.
     - [x] Pseudo Random number generation
-- [ ] **Logical Operations (`logic.lx`)**
+- [x] **Logical Operations (`logic.lx`)**
     - [x] NOT, OR, AND, XOR
     - [x] Bit-shifts using pure NAND
 - [ ] **String Manipulation (`string.lx`)**
-    - [ ] `str_len`, `str_cmp`, `str_cat`
+    - [x] `str_len`
+    - [x] `str_cmp`
+    - [ ] `str_cat`
+    - [ ] `str_cpy`
 - [ ] **Formatting (`fmt.lx`)**
-    - [ ] ASCII Extended to Dec to Hex
+    - [ ] ASCII Extended to Number
+    - [ ] Number to ASCII
+    - [ ] Hex conversions
 - [ ] **Data Structures (`structs.lx`)**
   - [ ] Array functions
   - [ ] Linked Lists
