@@ -101,5 +101,3 @@ executes. A **Trap Mechanism** is triggered if the immediate in a `jalr` instruc
     2. Save current `pc` to the `epc` register.
     3. Read target address at `TRAP ID` from the vector table.
     4. Set `pc` to that address to jump into the OS Trap Handler!!
-
-```
