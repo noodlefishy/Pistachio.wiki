@@ -4,12 +4,12 @@ library and kernel design.
 ## Phase 1: Development & Tooling
 
 *Building the safety net. Before writing complex algorithms, we need ways to debug them and automate testing ✨*
-- [ ] **[NEW] Parser Refactoring (Untangling the Spaghetti)**
-  - [ ] Decouple into Lexer & Parser Passes
-  - [ ] Dedicated Tokenizer Class
-  - [ ] Abstract Scope Resolution
-  - [ ] Instruction Sizer Class
-  - [ ] Contextual Exception Handler
+- [x] **[NEW] Parser Refactoring (Untangling the Spaghetti)**
+  - [x] Decouple into Lexer & Parser Passes
+  - [x] Dedicated Tokenizer Class
+  - [x] Abstract Scope Resolution
+  - [x] Instruction Sizer Class
+  - [x] Contextual Exception Handler
 
 - [ ] **Interactive CLI Debugger (`lx`)**
   - [ ] Step-through execution mode (`Next step? [Y/n]`)
