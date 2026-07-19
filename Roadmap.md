@@ -20,14 +20,14 @@ library and kernel design.
   - [ ] Exit code monitoring for CI/CD pipelines
 - [ ] **[NEW] Advanced Macro Preprocessor**
   - [x] Register-to-register `mov rA, rB`
-  - [ ] **[NEW] Pseudo-Arithmetic Instructions**
+  - [x] **[NEW] Pseudo-Arithmetic Instructions**
     - [x] `sub rA, rB, rC`
     - [x] `subi rA, rB, #imm`
     - [x] `clr rA` 
-  - [ ] **[NEW] Boolean Logic Layers**
-    - [ ] `not rA, rB`
-    - [ ] `and rA, rB, rC`
-    - [ ] `or rA, rB, rC` 
+  - [x] **[NEW] Boolean Logic Layers**
+    - [x] `not rA, rB`
+    - [x] `and rA, rB, rC`
+    - [x] `or rA, rB, rC` 
   - [ ] **[NEW] Synthetic Branching Macros**
     - [x] `bne rA, rB, label`
     - [ ] `blt rA, rB, label`
