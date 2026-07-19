@@ -22,8 +22,8 @@ library and kernel design.
   - [ ] Register-to-register `mov rA, rB`
   - [ ] Comparison abstractions (`cmp rA, rB`)
   - [ ] **[NEW] Pseudo-Arithmetic Instructions**
-    - [ ] `sub rA, rB, rC`
-    - [ ] `subi rA, rB, #imm`
+    - [x] `sub rA, rB, rC`
+    - [x] `subi rA, rB, #imm`
     - [ ] `clr rA` 
   - [ ] **[NEW] Boolean Logic Layers**
     - [ ] `not rA, rB`
