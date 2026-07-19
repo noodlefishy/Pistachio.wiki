@@ -19,18 +19,17 @@ library and kernel design.
   - [ ] `lx test` command to run headless unit tests
   - [ ] Exit code monitoring for CI/CD pipelines
 - [ ] **[NEW] Advanced Macro Preprocessor**
-  - [ ] Register-to-register `mov rA, rB`
-  - [ ] Comparison abstractions (`cmp rA, rB`)
+  - [x] Register-to-register `mov rA, rB`
   - [ ] **[NEW] Pseudo-Arithmetic Instructions**
     - [x] `sub rA, rB, rC`
     - [x] `subi rA, rB, #imm`
-    - [ ] `clr rA` 
+    - [x] `clr rA` 
   - [ ] **[NEW] Boolean Logic Layers**
     - [ ] `not rA, rB`
     - [ ] `and rA, rB, rC`
     - [ ] `or rA, rB, rC` 
   - [ ] **[NEW] Synthetic Branching Macros**
-    - [ ] `bne rA, rB, label`
+    - [x] `bne rA, rB, label`
     - [ ] `blt rA, rB, label`
     - [ ] `bgt rA, rB, label`
   - [ ] **[NEW] Preprocessor Hygiene & Scoping**
