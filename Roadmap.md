@@ -13,10 +13,10 @@ library and kernel design.
 
 - [ ] **Interactive CLI Debugger (`lx-dbg`)**
   - [x] GDB-style REPL Interface
-  - [ ] Quality of Life: "Empty Enter" Repeat
-  - [ ] Execution Control (`step`, `run`)
-  - [ ] Target Stepping (`until <target>`)
-  - [ ] Breakpoint Management (`break`, `clear`)
+  - [x] Quality of Life: "Empty Enter" Repeat
+  - [x] Execution Control (`step`, `run`)
+  - [x] Target Stepping (`until <target>`)
+  - [x] Breakpoint Management (`break`, `clear`)
   - [ ] Contextual Disassembly Window
   - [ ] Live State Inspection
 - [ ] **Automated Testing Framework**
