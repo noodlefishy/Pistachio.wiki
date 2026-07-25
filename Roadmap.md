@@ -11,10 +11,14 @@ library and kernel design.
   - [x] Instruction Sizer Class
   - [x] Contextual Exception Handler
 
-- [ ] **Interactive CLI Debugger (`lx`)**
-  - [ ] Step-through execution mode (`Next step? [Y/n]`)
-  - [ ] Breakpoints (halting on specific PC addresses)
-  - [ ] Live memory and register inspection
+- [ ] **Interactive CLI Debugger (`lx-dbg`)**
+  - [x] GDB-style REPL Interface
+  - [ ] Quality of Life: "Empty Enter" Repeat
+  - [ ] Execution Control (`step`, `run`)
+  - [ ] Target Stepping (`until <target>`)
+  - [ ] Breakpoint Management (`break`, `clear`)
+  - [ ] Contextual Disassembly Window
+  - [ ] Live State Inspection
 - [ ] **Automated Testing Framework**
   - [ ] `lx test` command to run headless unit tests
   - [ ] Exit code monitoring for CI/CD pipelines
