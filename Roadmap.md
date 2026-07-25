@@ -11,17 +11,17 @@ library and kernel design.
   - [x] Instruction Sizer Class
   - [x] Contextual Exception Handler
 
-- [ ] **Interactive CLI Debugger (`lx-dbg`)**
+- [x] **Interactive CLI Debugger (`lx-dbg`)**
   - [x] GDB-style REPL Interface
   - [x] Quality of Life: "Empty Enter" Repeat
   - [x] Execution Control (`step`, `run`)
   - [x] Target Stepping (`until <target>`)
   - [x] Breakpoint Management (`break`, `clear`)
   - [ ] Contextual Disassembly Window
-  - [ ] Live State Inspection
-- [ ] **Automated Testing Framework**
-  - [ ] `lx test` command to run headless unit tests
-  - [ ] Exit code monitoring for CI/CD pipelines
+  - [x] Live State Inspection
+- [x] **Automated Testing Framework**
+  - [x] `lx test` command to run headless unit tests
+  - [x] Exit code monitoring for CI/CD pipelines
 - [ ] **[NEW] Advanced Macro Preprocessor**
   - [x] Register-to-register `mov rA, rB`
   - [x] **[NEW] Pseudo-Arithmetic Instructions**
