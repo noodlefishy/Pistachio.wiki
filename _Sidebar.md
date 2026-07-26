@@ -27,6 +27,7 @@
 
 ## 4. Toolchain
 
+- [[The Parser & AST]]
 - [[The Two-Pass Linker]]
 - [[Emulator Configuration]]
 - [[Loomy Executable Arbitrary Format (LEAF)]]
