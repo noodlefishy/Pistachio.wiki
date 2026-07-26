@@ -32,10 +32,10 @@ library and kernel design.
     - [x] `not rA, rB`
     - [x] `and rA, rB, rC`
     - [x] `or rA, rB, rC` 
-  - [ ] **[NEW] Synthetic Branching Macros**
+  - [x] **[NEW] Synthetic Branching Macros**
     - [x] `bne rA, rB, label`
-    - [ ] `blt rA, rB, label`
-    - [ ] `bgt rA, rB, label`
+    - [x] `blt rA, rB, label`
+    - [x] `bgt rA, rB, label`
   - [ ] **[NEW] Preprocessor Hygiene & Scoping**
     - [x] Macro Local Label Generation
     - [ ] User Constants (`.equ NAME, value`) 
@@ -53,13 +53,13 @@ library and kernel design.
 - [ ] **Error Handling & Unit Testing (`assert.lx`)**
   - [ ] `assert_eq`, `assert_neq`
   - [ ] Kernel panic triggers and logging
-- [ ] **Memory Operations (`mem.lx`)**
-  - [ ] `mem_cpy` (copy blocks of memory)
-  - [ ] `mem_move` (safe copy for overlapping memory)
-  - [ ] `mem_set` (fill memory with a byte/word)
-- [ ] **Heap Allocation (`alloc.lx`)**
-  - [ ] Basic Heap (`alloc` and `free`)
-  - [ ] Arena Allocators (for fast, bulk memory management)
+- [x] **Memory Operations (`mem.lx`)**
+  - [x] `mem_cpy` (copy blocks of memory)
+  - [x] `mem_move` (safe copy for overlapping memory)
+  - [x] `mem_set` (fill memory with a byte/word)
+- [x] **Heap Allocation (`alloc.lx`)**
+  - [x] Basic Heap (`alloc` and `free`)
+  - [x] Arena Allocators (for fast, bulk memory management)
 - [x] **Advanced Maths & Logic (`maths.lx`, `logic.lx`)**
   - [x] Integer Division & Modulo
   - [x] PRNG (Random Numbers)
