@@ -22,14 +22,20 @@
 - [[Calling Convention & ABI]]
 - [[Loomy Executable Arbitrary Format (LEAF)]]
 
-## 4. Operating System (Kernel)
+## 4. Toolchain
+
+- [[CLI Commands & Usage]]
+- [[The Two-Pass Linker]]
+- [[Emulator Configuration]]
+
+## 5. Operating System (Kernel)
 
 - [[Trap Vectors]]
 - [[Context Switching]]
 - [[Interrupt Handling]]
 - [[System Calls (Syscalls) Reference]]
 
-## 5. Noteworthy Algorithms
+## 6. Noteworthy Algorithms
 
 - [[2's Complement Subtraction & Comparison]]
 - [[Bitwise Arithmetic (Multiplication)]]
@@ -37,8 +43,3 @@
 - [[The Binary Long Division Algorithm]]
 - [[Integer to ASCII (itoa) & Printing Numbers]]
 
-## 6. Toolchain
-
-- [[CLI Commands & Usage]]
-- [[The Two-Pass Linker]]
-- [[Emulator Configuration]]
