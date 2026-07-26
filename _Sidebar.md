@@ -6,6 +6,8 @@
 ## 1. Guides & Tutorials
 
 - [[Getting Started: Hello World]]
+- [[CLI Commands & Usage]]
+- [[Interactive Debugger (lx-dbg) Reference]]
 
 ## 2. Hardware Specs
 
@@ -20,13 +22,15 @@
 - [[Pseudo-Instructions & Macros]]
 - [[Magic 16 bit Reference]]
 - [[Calling Convention & ABI]]
-- [[Loomy Executable Arbitrary Format (LEAF)]]
+- [[Standard Library API Reference]]
+- [[Dynamic Heap & Memory Management]]
 
 ## 4. Toolchain
 
-- [[CLI Commands & Usage]]
 - [[The Two-Pass Linker]]
 - [[Emulator Configuration]]
+- [[Loomy Executable Arbitrary Format (LEAF)]]
+
 
 ## 5. Operating System (Kernel)
 
@@ -34,12 +38,3 @@
 - [[Context Switching]]
 - [[Interrupt Handling]]
 - [[System Calls (Syscalls) Reference]]
-
-## 6. Noteworthy Algorithms
-
-- [[2's Complement Subtraction & Comparison]]
-- [[Bitwise Arithmetic (Multiplication)]]
-- [[Emulating Bitwise Operations with NAND]]
-- [[The Binary Long Division Algorithm]]
-- [[Integer to ASCII (itoa) & Printing Numbers]]
-
