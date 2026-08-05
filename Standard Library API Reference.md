@@ -20,21 +20,23 @@ End Sentinel.
 
 * **Inputs:** None
 * **Outputs:** None
-* **Description:** Initialises the 1000-word (can be configured) heap memory space (`alloc_internal_heap_start`) and writes the end-of-heap
- sentinel. **Must be called at the beginning of `main` before calling `alloc`.**
+* **Description:** Initialises the 1000-word (can be configured) heap memory space (`alloc_internal_heap_start`) and
+  writes the end-of-heap
+  sentinel. **Must be called at the beginning of `main` before calling `alloc`.**
 
 ### `alloc`
 
 * **Inputs:** `r1` = Requested payload size (in words).
 * **Outputs:** `r1` = Pointer to usable heap memory payload (or `0` if Out of Memory).
 * **Description:** Finds the first free block meeting the requested size, aligns the block to an even word size, marks
- the header as USED, and splits leftover memory into a new FREE block.
+  the header as USED, and splits leftover memory into a new FREE block.
 
 ### `free`
 
 * **Inputs:** `r1` = Pointer to payload (returned by `alloc`).
 * **Outputs:** None
-* **Description:** Clears the USED flag in the block's 1-word header ($\text{pointer} - 1$), returning the memory block back to the
+* **Description:** Clears the USED flag in the block's 1-word header ($\text{pointer} - 1$), returning the memory block
+  back to the
   free pool. Safe if passed a `0` (NULL) pointer.
 
 ---
@@ -53,7 +55,8 @@ Functions for operating on contiguous blocks of 16-bit word RAM.
 
 * **Inputs:** `r1` = Destination Pointer (`destination`), `r2` = Source Pointer (`source`), `r3` = Word Count
 * **Outputs:** `r1` = Original `destination` pointer
-* **Description:** Copies `count` words from `source` to `destination`. **Assumes `source` and `destination` do NOT overlap.**
+* **Description:** Copies `count` words from `source` to `destination`. **Assumes `source` and `destination` do NOT
+  overlap.**
 
 ### `mem_cmp`
 
@@ -65,7 +68,8 @@ Functions for operating on contiguous blocks of 16-bit word RAM.
 
 * **Inputs:** `r1` = Destination Pointer (`destination`), `r2` = Source Pointer (`source`), `r3` = Word Count
 * **Outputs:** `r1` = Original `destination` pointer
-* **Description:** Copies `count` words from `source` to `destination`. **100% safe for overlapping buffers.** Automatically
+* **Description:** Copies `count` words from `source` to `destination`. **100% safe for overlapping buffers.**
+  Automatically
   selects forward or backward copying based on pointer addresses.
 
 ---
@@ -122,7 +126,8 @@ Functions for operating on null-terminated ASCII strings.
 
 * **Inputs:** `r1` = Destination String, `r2` = Source String
 * **Outputs:** `r1` = Original destination pointer
-* **Description:** Seeks to the null-terminator of `destination` and appends `source` in-place. *(Requires `destination` buffer to have
+* **Description:** Seeks to the null-terminator of `destination` and appends `source` in-place. *(Requires `destination`
+  buffer to have
   sufficient remaining capacity!)*
 
 ---
@@ -189,3 +194,43 @@ Functions for operating on null-terminated ASCII strings.
 * **Inputs:** `r1` = Operand A, `r2` = Operand B
 * **Outputs:** `r1` = `0x8000` (-32768) if $A < B$, or `0` if $A \ge B$.
 * **Description:** Two's Complement subtraction comparison isolating bit 15 (Sign Bit).
+
+---
+
+## 7. SIMD Coprocessor Driver (`lib/packing.lx`)
+
+Hardware Abstraction Layer for the **Packing Accelerator** MMIO device (`0xFF60`–`0xFF6C`).
+
+### `padd`
+
+* **Inputs:** `r1` = `ptrA` (4 words), `r2` = `ptrB` (4 words), `r3` = `ptrDest` (4 words)
+* **Outputs:** None
+* **Description:** Performs 4-wide parallel 16-bit addition ($rDest_i \leftarrow ptrA_i + ptrB_i$) using the Packing
+  Accelerator.
+
+### `psub`
+
+* **Inputs:** `r1` = `ptrA`, `r2` = `ptrB`, `r3` = `ptrDest`
+* **Outputs:** None
+* **Description:** Performs 4-wide parallel 16-bit subtraction ($rDest_i \leftarrow ptrA_i - ptrB_i$).
+
+### `pmul`
+
+* **Inputs:** `r1` = `ptrA`, `r2` = `ptrB`, `r3` = `ptrDest`
+* **Outputs:** None
+* **Description:** Performs 4-wide parallel 16-bit multiplication ($rDest_i \leftarrow ptrA_i \times ptrB_i$).
+
+### `padd8`
+
+* **Inputs:** `r1` = `ptrA`, `r2` = `ptrB`, `r3` = `ptrDest`
+* **Outputs:** None
+* **Description:** Performs parallel 8x 8-bit SWAR addition across 4 words without carry-bit bleeding between byte
+  pairs.
+
+### `pdot`
+
+* **Inputs:** `r1` = `ptrA`, `r2` = `ptrB`
+* **Outputs:** `r1` = 16-bit scalar dot-product result
+* **Description:** Calculates 4D Vector Dot Product ($\sum A_i \cdot B_i$) and returns the scalar sum in `r1`.
+
+---

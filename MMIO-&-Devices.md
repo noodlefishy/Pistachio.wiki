@@ -61,8 +61,8 @@ Writing to this address fires a command to the device to control the UI of the w
 The kernel reads this register to detect window lifecycle events.
 
 - **Bit 0 (`0x0001`): Is the window open?**
-  - Returns `1` if window is open on host machine.
-  - Returns `0` if window is closed on host machine. 
+    - Returns `1` if window is open on host machine.
+    - Returns `0` if window is closed on host machine.
 
 ### Address Mapping
 
@@ -121,3 +121,27 @@ movi r2 0x07E0    // Green
 sw r2 [r1 + 0]        // add to window
         
 ```
+
+## Packing Accelerator (SIMD Coprocessor)
+
+A 4-wide hardware-accelerated parallel math coprocessor. It performs SIMD (Single Instruction, Multiple Data) operations
+across 16-bit words or 8-bit packed sub-word pairs (SWAR) in a single hardware cycle.
+
+### Register Map
+
+| Address             | Name      | Access     | Description                                                          |
+|:--------------------|:----------|:-----------|:---------------------------------------------------------------------|
+| `0xFF60` – `0xFF63` | `VEC_A`   | Read/Write | Vector Input A (4 words: $A_0, A_1, A_2, A_3$)                       |
+| `0xFF64` – `0xFF67` | `VEC_B`   | Read/Write | Vector Input B (4 words: $B_0, B_1, B_2, B_3$)                       |
+| `0xFF68`            | `VEC_CMD` | Write-Only | **Command Register:** Triggers parallel math calculation upon write. |
+| `0xFF69` – `0xFF6C` | `VEC_RES` | Read-Only  | Vector Result Output (4 words: $R_0, R_1, R_2, R_3$)                 |
+
+### Command Register Operations (`0xFF68`)
+
+| Value | Mnemonic    | Operation                                                                                  | Description                                                 |
+|:-----:|:------------|:-------------------------------------------------------------------------------------------|:------------------------------------------------------------|
+|  `1`  | **`PADD`**  | $R_i \leftarrow A_i + B_i$                                                                 | Parallel 16-bit Addition across all 4 vector slots.         |
+|  `2`  | **`PSUB`**  | $R_i \leftarrow A_i - B_i$                                                                 | Parallel 16-bit Subtraction across all 4 vector slots.      |
+|  `3`  | **`PMUL`**  | $R_i \leftarrow A_i \times B_i$                                                            | Parallel 16-bit Multiplication across all 4 vector slots.   |
+|  `4`  | **`PDOT`**  | $R_0 \leftarrow \sum (A_i \cdot B_i)$                                                      | 4D Vector Dot Product. Result stored in $R_0$.              |
+|  `5`  | **`PADD8`** | $R_i \leftarrow (A_{i\text{H}} + B_{i\text{H}}) \parallel (A_{i\text{L}} + B_{i\text{L}})$ | Parallel 8x 8-bit SWAR Addition (Adds 8 bytes in parallel). |
