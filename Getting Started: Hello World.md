@@ -68,7 +68,7 @@ Verify the installation by bringing up the help menu!!
 To view how the assembler parses your source file into raw instructions.
 
 ```bash
-./lx -t program_files/main.lx
+./lx -t "program files/main.lx"
 ```
 
 ### 2. Compile a Single File
@@ -76,7 +76,7 @@ To view how the assembler parses your source file into raw instructions.
 Compile a **single** Ink Assembly file directly into machine code.
 
 ```bash
-./lx -c program_files/main.lx -o main.bin
+./lx -c "program files/main.lx" -o main.bin
 ```
 
 ### 3. Compile and Link Multiple Files (The LEAF Format)
@@ -84,7 +84,7 @@ Compile a **single** Ink Assembly file directly into machine code.
 Compile and link several object files into a single executable binary mapped to the base userland address (`0x3000`):
 
 ```bash
-./lx -b program_files/main.lx program_files/lib/maths.lx -o out.bin
+./lx -b "program files/main.lx" "program files/lib/maths.lx" -o out.bin
 ```
 
 ### 4. Run an Executable on the Pistachio VM

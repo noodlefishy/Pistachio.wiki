@@ -2,6 +2,7 @@
 
 - [[Home]]
 - [[Roadmap]]
+- [[In-Pseudo Scratchpad]]
 
 ## 1. Guides & Tutorials
 
@@ -14,6 +15,7 @@
 - [[Pistachio Architecture Specifications]]
 - [[Memory Mapping Specification]]
 - [[MMIO & Devices]]
+- [[Extended ASCII reference]]
 
 ## 3. Ink Assembly Language
 
@@ -23,19 +25,16 @@
 - [[Magic 16 bit Reference]]
 - [[Calling Convention & ABI]]
 - [[Standard Library API Reference]]
-- [[Dynamic Heap & Memory Management]]
+- [[The Binary Long Division Algorithm]]
 
 ## 4. Toolchain
 
 - [[The Parser & AST]]
 - [[The Two-Pass Linker]]
-- [[Emulator Configuration]]
 - [[Loomy Executable Arbitrary Format (LEAF)]]
 
 
 ## 5. Operating System (Kernel)
 
-- [[Trap Vectors]]
 - [[Context Switching]]
 - [[Interrupt Handling]]
-- [[System Calls (Syscalls) Reference]]

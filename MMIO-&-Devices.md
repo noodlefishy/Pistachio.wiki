@@ -40,7 +40,7 @@ An 8 x 8 graphical colour display mapped directly to a 64-word buffer.
 | `0xFF05`           | `DD_HIGT` | `Read-Only`  | **Display Device Height**: Returns the viewpoint's vertical Resolution.                 |
 | `0xFF06`           | `DD_STUS` | `Read-Only`  | **Display Device Status**: Returns if the window is open on the host.                   |
 | `0xFF07`..`0xFF0D` | `-`       | _Reserved_   | Reserved for future use.                                                                |
-| `0xFF0F`..`0xFF4F` | `DD_FRBF` | `Read/Write` | **64-Word Display Device Frame Buffer**: Sequential pixel colour values for the window. |
+| `0xFF0F`..`0xFF4E` | `DD_FRBF` | `Read/Write` | **64-Word Display Device Frame Buffer**: Sequential pixel colour values for the window. |
 
 ### Address Behaviours
 
@@ -72,8 +72,8 @@ $$
 \text{Address} = \text{0xFF0F} + (y \times 8 + x)
 $$
 
-- **Top Left pixel (0, 0)**: `0xFE00`
-- **Bottom Right pixel (7, 7)**: `0xFE3F`
+- **Top Left pixel (0, 0)**: `0xFF0F`
+- **Bottom Right pixel (7, 7)**: `0xFF4E`
 
 ### Colour Format (RGB565) _❤️💚💙_
 
@@ -103,7 +103,7 @@ $$
 ### Example: Drawing a green pixel at `(2,3)`
 
 $$
-\text{Address} = \text{0xFF0F} + (3 \times 8 + 2) = \text{0xFE1A}
+\text{Address} = \text{0xFF0F} + (3 \times 8 + 2) = \text{0xFF29}
 $$
 
 $$
@@ -116,7 +116,7 @@ movi r2 0xFF03
 sw r1 [r2 + #0]        // Intisilaises the window
 
 movi r1 0xFF0F    // Loads the base address for the window
-addi r1 r1 #27     // Makes it (4,4) (3 * 8 + 3)
+addi r1 r1 #26     // Makes it (2,3) (3 * 8 + 2)
 movi r2 0x07E0    // Green
 sw r2 [r1 + 0]        // add to window
         

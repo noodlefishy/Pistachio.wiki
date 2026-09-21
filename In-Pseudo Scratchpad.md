@@ -10,7 +10,7 @@ high level logic and hardware!!
 
 ## The three rules
 
-These rules insure the code translates to 1 to 1 perfect assembly, you must obey these rules:
+These rules ensure the code translates to 1 to 1 perfect assembly, you must obey these rules:
 
 ### Rule 1: Register Allocation is Mandatory
 
@@ -19,7 +19,7 @@ you run out of registers, you must explicitly write how you will save them to me
 
 ### Rule 2: No complex objects
 
-You any only use numbers, registers, and memory addresses (pointers)
+You can only use numbers, registers, and memory addresses (pointers)
 
 - An "array" is just a register holding the memory address of the first item.
 - to read an item from an array you must explicitly use the memory bracket syntax: `r3 = mem[r1 + 0]`
@@ -47,7 +47,7 @@ for (number in array) {
 
 _This hides all the memory management and pointer arithmetic!!_
 
-### The Ink-sedulous Draft
+### The Ink-seudo Draft
 
 We rewrite the logic to obey the Three rules, we allocate `r1` as our array pointer, `r2` as our running sum, and `r3`
 as our temporary scratchpad to hold the number we just read from memory.
@@ -87,7 +87,7 @@ main:
     add  r2, r2, r3
     addi r1, r1, #1
     
-    jalr r0 r0 .sum_loop
+    beq  r0, r0, .sum_loop
 
 .done:
     halt

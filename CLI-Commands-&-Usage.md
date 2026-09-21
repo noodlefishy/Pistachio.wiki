@@ -47,7 +47,7 @@ Loads a pre-compiled `.bin` or `.hex` executable into the Virtual Machine's memo
 ./lx -r program.bin
 ```
 
-### 5. Boot OS Mode (`-os`)
+### Boot OS Mode (`-os`)
 
 A specialised run mode that loads an OS Kernel into the protected vector/kernel memory range (`0x0000`), loads a
 userland program into the user memory range (`0x3000`), and boots the CPU.
@@ -83,7 +83,7 @@ lexer and parser are interpreting your macros.
 Produces a static memory hex dump of a compiled binary file to the terminal, complete with ASCII translations.
 
 ```bash
-lx -x out.bin
+./lx -x out.bin
 ```
 
 ---

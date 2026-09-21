@@ -1,6 +1,6 @@
 Welcome to the **Pistachio Virtual Machine** and **Ink Assembly** wiki!!
 
-This wiki outlines the custom 17 bit RISC emulator and compiler toolchain from scratch for _demystifying_ low level
+This wiki outlines the custom 16 bit RISC emulator and compiler toolchain from scratch for _demystifying_ low level
 systems.
 
 Here is everything you'll need to: manage physical hardware registers, compile assembly, write subroutines, and

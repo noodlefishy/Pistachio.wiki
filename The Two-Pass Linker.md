@@ -49,7 +49,7 @@ Pass 1 performs duplicate validation and calculates the absolute memory layout f
 
 The Linker assigns contiguous memory blocks starting after the 3-word bootstrap space:
 
-$$\text{Address}_{\text{file}_n} = \text{baseAddress} + 3 +  \text{payloadSize}_i$$
+$$\text{Address}_{\text{file}_n} = \text{baseAddress} + 3 + \sum_{i=0}^{n-1} \text{payloadSize}_i$$
 
 Each exported symbol's local offset is added to its file's assigned base address to construct the global absolute
 `symbolMap` (`out.map` / `.map.json`).
