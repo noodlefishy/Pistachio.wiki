@@ -73,13 +73,13 @@ library and kernel design.
   - [x] `str_len`, `str_cmp`, `str_cat`, `str_cpy`
 - [x] **Formatting (`fmt.lx`)**
   - [x] Integer ↔ ASCII & Hex conversions
-- [ ] **Data Structures (`structs.lx`)**
+- [x] **Data Structures (`structs.lx`)**
   - [ ] Dynamic Arrays
-  - [ ] Linked Lists
+  - [x] Linked Lists
   - [ ] Hashmaps & Sets
 - [ ] **Sorting & Searching (`algo.lx`)**
   - [ ] Binary search
-  - [ ] Bubble sort & Quick sort
+  - [x] Bubble sort & Quick sort
 - [ ] **[NEW] Bitwise Utilities (`bits.lx`)**
   - [ ] Pop-count (count set bits)
   - [ ] Bit flag toggling macros
@@ -95,9 +95,9 @@ library and kernel design.
 - [ ] **Input & Block Storage**
   - [ ] Keyboard STDIN hardware interrupts
   - [ ] Block storage drive via DMA (Direct Memory Access)
-- [ ] **Pixastachio Display (`gfx.lx`)**
-  - [ ] 8x8 (or larger) RGB565 memory-mapped canvas
-  - [ ] VSYNC detection
+- [x] **Pixastachio Display (`gfx.lx`)**
+  - [x] 8x8 (or larger) RGB565 memory-mapped canvas
+  - [x] VSYNC detection
   - [ ] Sprite blit-ing and shape rendering
 
 ## Phase 5: The Pistachio Kernel (OS)
