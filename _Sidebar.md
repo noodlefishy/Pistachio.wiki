@@ -25,7 +25,7 @@
 - [[Magic 16 bit Reference]]
 - [[Calling Convention & ABI]]
 - [[Standard Library API Reference]]
-- [[The Binary Long Division Algorithm]]
+- [[Ink Assembly Style Guide]]
 
 ## 4. Toolchain
 
