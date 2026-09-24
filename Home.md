@@ -51,7 +51,7 @@ Choose your path depending on what you want to explore:
 * **[[The Binary Long Division Algorithm]]** — How software calculates division in deterministic 16-cycle binary
   arithmetic without a hardware `div` instruction.
 
-### 📚 4. Standard Library & Software Systems
+### 4. Standard Library & Software Systems
 
 * **[[Standard Library API Reference]]** — Complete documentation for all included libraries in `program files/lib/`:
     * `alloc.lx`: First-fit dynamic heap allocator with block splitting (`heap_init`, `alloc`, `free`).
@@ -61,7 +61,7 @@ Choose your path depending on what you want to explore:
     * `fmt.lx`: Integer-to-ASCII conversions (`itoa`, `itox`, `str_toi`) and a full `printf` implementation.
     * `string.lx` & `mem.lx`: String manipulation and overlap-safe memory block moves (`mem_mov`).
 
-### ⚙️ 5. Toolchain & Operating System Design
+### 5. Toolchain & Operating System Design
 
 * **[[The Parser & AST]]** — How human assembly text is lexed, parsed, and sized across AST passes.
 * **[[The Two-Pass Linker]]** — Combining relocatable object files into LEAF binaries and patching relocations.
