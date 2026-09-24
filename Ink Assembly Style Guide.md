@@ -173,7 +173,7 @@ sprite_data:
 Every subroutine must follow the **Pistachio Calling Convention**:
 
 1. **Arguments:** Passed in `r1`, `r2`, and `r3`.
-2. **Return Value:** Placed in `r1`.
+2. **Return Value:** Placed in `r1` (and `r3` for secondary returns like remainders).
 3. **Link Register (`r7`):** Must be preserved on the stack (`push r7`) if the subroutine calls *any* other function.
 4. **Callee-Saved Registers (`r4`, `r5`):** If mutated, they must be saved on the stack in the prologue and restored in
    **exact reverse order** in the epilogue.
@@ -182,7 +182,7 @@ Every subroutine must follow the **Pistachio Calling Convention**:
 
 ```assembly
 // =============================================================================
-// subroutine_name(r1 = arg1, r2 = arg2) -> r1 = result
+// subroutine_name(r1: ShortArray, r2: Short) -> r1: Short
 // =============================================================================
 subroutine_name:
 	// 1. Prologue
@@ -241,13 +241,48 @@ condition to jump forward over a `jalr` absolute jump:
 
 ---
 
-## 7. Standard Documentation Comments (InkDoc) 
+## 7. Standard Documentation Comments (InkDoc)
 
 Because assembly provides no high-level type signatures, **InkDoc comments are mandatory for all public libraries and
 subroutines**. Callers must be able to verify register usage, memory limits, and side effects without reading raw
 machine code.
 
-### 7.1 Module / File Header Template
+### 7.1 The InkDoc Type System (Kotlin Mapping)
+
+To maintain direct alignment between the Kotlin emulator source code and assembly documentation, InkDoc signatures
+mirror **Kotlin's type system**.
+
+Because Pistachio's physical RAM is modelled as an array of 16-bit words (`ShortArray`), primitive array types in Kotlin
+**are already memory pointers/references**.
+
+| Assembly Concept               | Kotlin Annotation    | Meaning                            | Example                       |
+|:-------------------------------|:---------------------|:-----------------------------------|:------------------------------|
+| 16-bit Signed Integer          | `Short`              | Value in `[-32768, 32767]`         | Loop count, math result       |
+| 16-bit Unsigned / Mask / Color | `UShort`             | Value in `[0, 65535]`              | RGB565 color, bitmasks        |
+| Boolean Flag                   | `Boolean`            | `0` (false) or `1` (true)          | Condition check, pixel status |
+| Memory Buffer Pointer          | `ShortArray`         | Pointer to contiguous 16-bit words | `mem_cpy` destination         |
+| Unsigned Buffer Pointer        | `UShortArray`        | Pointer to raw unsigned words      | Sprite pixel array            |
+| Single Variable Pointer        | `*T`                 | Pointer to a single word in RAM    | `headRef`, out-parameter      |
+| Custom Struct / Object         | `LinkedList`, `Node` | Pointer to heap object descriptor  | Linked list handle            |
+| Void / No Return               | `Unit`               | Returns nothing                    | Mutator subroutines           |
+
+#### Rule 7.1.1: `String` vs `CharArray`
+
+InkDoc makes a strict distinction between read-only string literals and mutable text buffers:
+
+* Use **`String`** when the routine expects a **read-only, null-terminated text literal** (e.g. `prints`, format string
+  in `printf`).
+* Use **`CharArray`** when the routine expects a **mutable memory buffer** that will be written into (e.g. `readln`,
+  destination buffer in `itoa`).
+
+```assembly
+// GOOD:
+// prints(r1: String) -> Unit
+// itoa(r1: Short, r2: CharArray) -> r1: CharArray
+// printf(r1: String, r2: ShortArray) -> Unit
+```
+
+### 7.2 Module / File Header Template
 
 Every library file in `program files/lib/` must begin with a standardised module block:
 
@@ -268,25 +303,24 @@ Every library file in `program files/lib/` must begin with a standardised module
 // =============================================================================
 ```
 
-### 7.2 Full Subroutine Docblock
+### 7.3 Full Subroutine Docblock
 
-Use this format for all standard library routines and public functions:
+Use this format for all standard library routines and public API functions:
 
 ```assembly
 // =============================================================================
-// Subroutine: subroutine_name
+// Subroutine: subroutine_name(r1: String, r2: ShortArray) -> r1: Short
 //
 // Description:
 //   Detailed description of what the algorithm accomplishes.
 //
 // Inputs:
-//   r1 = First argument description (type / format)
-//   r2 = Second argument description
-//   r3 = Third argument description
+//   r1: String = Pointer to format string
+//   r2: ShortArray = Array of argument words
 //
 // Outputs:
-//   r1 = Primary return value (or "None")
-//   r3 = Secondary return value (if applicable, e.g. division remainder)
+//   r1: Short = Primary return value
+//   r3: Short = Secondary return value (if applicable)
 //
 // Registers:
 //   Preserved: r4 r5 r6 r7 (Callee-saved / restored)
@@ -301,33 +335,40 @@ Use this format for all standard library routines and public functions:
 // =============================================================================
 ```
 
-### 7.3 Compact Header (Leaf Functions)
+### 7.4 Compact Header (Leaf Functions)
 
 For simple mathematical utilities or short helpers that do not allocate memory or call other subroutines:
 
 ```assembly
 // -----------------------------------------------------------------------------
-// gfx_draw_pixel(r1 = x, r2 = y, r3 = color) -> None
-// Plots a single RGB565 pixel at (x, y). Out-of-bounds coordinates are clipped.
+// gfx_draw_pixel(r1: Short, r2: Short, r3: UShort) -> Unit
+// Plots an RGB565 color pixel at coordinates (x, y). Out-of-bounds clipped.
 // Preserves: r4 r5 r6 r7
 // -----------------------------------------------------------------------------
 ```
 
-### 7.4 Struct & Memory Layout Template
+```assembly
+// -----------------------------------------------------------------------------
+// divide(r1: Short, r2: Short) -> (r1: Short, r3: Short)
+// 16-cycle binary long division. Returns quotient in r1, remainder in r3.
+// -----------------------------------------------------------------------------
+```
+
+### 7.5 Struct & Memory Layout Template
 
 When defining structured objects in RAM or on the heap (such as linked list descriptors or process control blocks),
 document the word offsets explicitly:
 
 ```assembly
 // =============================================================================
-// STRUCT: Linked List Descriptor (2 words)
+// STRUCT: LinkedList (2 words)
 //
 // Layout:
 //   [ptr + #0] : head (Node* or 0 for NULL)
-//   [ptr + #1] : size (16-bit unsigned integer count of active nodes)
+//   [ptr + #1] : size (UShort count of active nodes)
 //
 // Node Layout (2 words):
-//   [node + #0] : data (16-bit signed/unsigned payload)
+//   [node + #0] : data (Short payload)
 //   [node + #1] : next (Node* or 0 for NULL terminator)
 // =============================================================================
 ```
@@ -340,17 +381,17 @@ Here is a complete, pristine subroutine demonstrating every rule and InkDoc stan
 
 ```assembly
 // =============================================================================
-// Subroutine: array_sum
+// Subroutine: array_sum(r1: ShortArray, r2: Short) -> r1: Short
 //
 // Description:
 //   Computes the 16-bit sum of all integers in a contiguous memory array.
 //
 // Inputs:
-//   r1 = Pointer to first element of the array
-//   r2 = Number of elements to sum (length >= 0)
+//   r1: ShortArray = Pointer to first element of the array
+//   r2: Short = Number of elements to sum (length >= 0)
 //
 // Outputs:
-//   r1 = 16-bit accumulated sum
+//   r1: Short = 16-bit accumulated sum
 //
 // Registers:
 //   Preserved: r4 r5 r6 r7
@@ -360,8 +401,8 @@ array_sum:
 	push r4
 	push r5
 
-	mov r4 r1 // r4 = current array pointer
-	mov r5 r2 // r5 = countdown counter
+	mov r4 r1 // r4 = current array pointer (ShortArray)
+	mov r5 r2 // r5 = countdown counter (Short)
 	clr r1 // r1 = running sum (0)
 
 	.sum_loop:
