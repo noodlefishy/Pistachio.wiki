@@ -1,4 +1,4 @@
-# Standard Library API Reference 📚
+# Standard Library API Reference 
 
 The Ink Assembly Standard Library (`program files/lib/`) provides foundational software primitives for the Pistachio
 16-bit RISC Virtual Machine.
