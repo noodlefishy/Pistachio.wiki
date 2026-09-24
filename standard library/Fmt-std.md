@@ -1,8 +1,3 @@
----
-
-# 2. `wiki/standard-library/Fmt.md`
-
-```markdown
 [← Back to Standard Library](https://github.com/noodlefishy/Pistachio/wiki/Standard-Library-API-Reference)
 
 # Formatting & Conversions (`lib/fmt.lx`)
@@ -64,3 +59,4 @@ args:
 
 stack:
 	.space 100
+```

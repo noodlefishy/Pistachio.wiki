@@ -9,7 +9,7 @@ boundary tags.
 
 ## Memory Structure
 
-Every allocated block on the heap is preceded by a 1-word metadata header at $\text{payload\_address} - 1$:
+Every allocated block on the heap is preceded by a 1-word metadata header at $\text{payload address} - 1$:
 
 * **Bits 15–1:** Block size in words (always aligned to an even number of words).
 * **Bit 0:** Allocation status flag (`1` = USED, `0` = FREE).

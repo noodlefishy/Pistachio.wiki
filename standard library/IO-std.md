@@ -1,8 +1,3 @@
----
-
-# 4. `wiki/standard-library/IO.md`
-
-```markdown
 [← Back to Standard Library](https://github.com/noodlefishy/Pistachio/wiki/Standard-Library-API-Reference)
 
 # Terminal Console I/O (`lib/io.lx`)
@@ -54,3 +49,4 @@ input_buf:
 
 stack:
 	.space 100
+```

@@ -1,8 +1,3 @@
----
-
-# 3. `wiki/standard-library/Gfx.md`
-
-```markdown
 [← Back to Standard Library](https://github.com/noodlefishy/Pistachio/wiki/Standard-Library-API-Reference)
 
 # Pixastachio 2D Graphics Engine (`lib/gfx.lx`)
@@ -77,3 +72,4 @@ msg_text:
 
 stack:
 	.space 100
+```
