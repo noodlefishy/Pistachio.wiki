@@ -1,4 +1,4 @@
-# Standard Library API Reference 
+# Standard Library API Reference
 
 The Ink Assembly Standard Library (`program files/lib/`) provides foundational software primitives for the Pistachio
 16-bit RISC Virtual Machine.
@@ -20,3 +20,5 @@ All subroutines conform strictly to ABI ([[Calling Convention & ABI]])
 | `lib/mem.lx`          | [Mem](https://github.com/noodlefishy/Pistachio/wiki/Mem-std)                   | Block memory operations (`mem_set`, `mem_cpy`, `mem_cmp`, `mem_mov`).                 |
 | `lib/packing.lx`      | [Packing](https://github.com/noodlefishy/Pistachio/wiki/Packing-std)           | Hardware driver for the 4-wide parallel SIMD Packing Accelerator.                     |
 | `lib/string.lx`       | [String](https://github.com/noodlefishy/Pistachio/wiki/String-std)             | Null-terminated ASCII string measurement, copying, and concatenation.                 |
+| `lib/networking.lx`   | [Networking](https://github.com/noodlefishy/Pistachio/wiki/Networking-std)     |                                                                                       |
+| `lib/time.lx`         | [Time](https://github.com/noodlefishy/Pistachio/wiki/Time-std)                 |                                                                                       |
