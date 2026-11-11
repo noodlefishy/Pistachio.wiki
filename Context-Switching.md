@@ -1,63 +1,61 @@
-> Implementation Warning!! ⚠️⚠️⚠️
-> Context switching is not yet implemented in the kernel (so fucking complicated). This document serves as a proof of
-> concept design specification for future multi-process kernel development. 🥰
+The **context switch**. A context switch is the process of pausing a running thread, saving its entire state (context), 
+and loading another thread's concurrently! So seamless that programs have no idea they were paused.   
 
-A **context switch** is the process of pausing and resuming a programme. Saving its exact state (context), amd loading
-another programme's state (switching) so seamlessly that the user will not notice the programs are paused.
+To achieve this on the 8-instruction architecture, the microkernel executes a very careful _choreograph-ed_ 
+register-saving dance using its **Vector Scratch Trampolines**.
 
-To achieve this, the kernel must execute a very careful procedure of saving registers without overwriting them.
+---
 
-## The Process Control Block (PCB)
+## The Chicken & The Egg problem
+The main doom and gloom dilemma on minimalistic RISC processors are: _how do you calculate the memory address to 
+save the register without overwriting those same registers you are trying to save?_    
 
-To save a process, the kernel will need to store its state in a structured memory block.
-Each active process will be assigned a **PCB**, allocated inside the protected `kernelRange`, hidden from userland!!
+In Pistachio, we exploit the hardwired zero register.    
+In a RRI store instruction (`sw rA [rB + #imm]`). if $\text{rB} == \mathbf{r0}$, then:    
 
-Each pcb will consist of **9 words**:
+Because our immediate is 7 signed bits, up to 63, **we can store it directly into words `0x0000 - 0x003F`** (Vector 
+Space) without any register manipulation! It is fully stateless & safe.
 
-| Offset   | Saved Field | Description                                                            |
-|----------|-------------|------------------------------------------------------------------------|
-| `0x0000` | `pcb_r1`    | Saved `r1` (A1/RV)                                                     |
-| `0x0001` | `pcb_r2`    | Saved `r2` (A2)                                                        |
-| `0x0002` | `pcb_r3`    | Saved `r3` (A3)                                                        |
-| `0x0003` | `pcb_r4`    | Saved `r4` (T1)                                                        |
-| `0x0004` | `pcb_r5`    | Saved `r5` (T2)                                                        |
-| `0x0005` | `pcb_r6`    | Saved `r6` (SP)                                                        |
-| `0x0006` | `pcb_r7`    | Saved `r7` (LR)                                                        |
-| `0x0007` | `pcb_nxpc`  | The value of the `epc`<br/> (where the program will resume executing). |
-| `0x0008` | `pcb_asid`  | Address Space Identifier (for memory space isolation)                  |
+```assembly
+// In Vector Table: Save r1 to absolute address 0x003E with ZERO clobbered register!
+sw r1 [r0 + #62]
 
-```mermaid
-graph TD
-    subgraph User Mode
-        A[Process A <br/> Running]
-        B[Process B <br/> Resumed]
-    end
+// Now r1 is completely free to act as our PCB memory pointer!!
+movi r1 active_pcb_ptr
+lw r1 [r1 + 0]
 
-    subgraph Kernel Mode
-        SaveA[Save Process A <br/> State to PCB_A]
-        Sched[Select Process B <br/> from RunQ]
-        ASID[Switch ASID <br/> to Process B]
-        RestoreB[Restore Process B <br/> State from PCB_B]
-    end
+// Stash remaining registers directly into the PCB:
+sw r2 [r1 + 4]      // PCB_R2
+sw r3 [r1 + 5]      // PCB_R3
+sw r4 [r1 + 6]      // PCB_R4
+sw r5 [r1 + 7]      // PCB_R5
+sw r6 [r1 + 8]      // PCB_R6 (User SP)
+sw r7 [r1 + 9]      // PCB_R7 (User LR)
 
-    A -->|Hardware Trap <br/> Syscall/Timer| SaveA
-    SaveA --> Sched
-    Sched --> ASID
-    ASID --> RestoreB
-    RestoreB -->|jalr r0, r0, 15 <br/> RTI| B
+// Retrieve user r1 from scratch RAM and store into PCB:
+lw r2 [r0 + 62]
+sw r2 [r1 + 3]      // PCB_R1
 ```
 
-1. **Interruption**: A hardware timer interrupt fires, switching the cpu to Privileged mode and saving the `epc`.
-2. **Preservation**: The kernel saves `r1` until `r7` from the active process into a pcb.
-3. **Switch**: The scheduler runs, selects a process from **RunQ** and updates the Active **ASID**.
-4. **Restoration**: The kernel reads the incoming process's pcb and overwrites the physical cpu registers with new saved
-   values.
-5. **Return**: The kernel restores `epc` with the new process's **pcb_nxpc** and executes `syscall 15`, returning to
-   userland.
+## The 16-Word Process Control Block (PCB)
+Each active task is governed by a contiguous **16-word PCB** in ring 0:
 
-## Assembly proof of concept
 
-The issue with saving registers is how does the kernel calculate memory addresses to save registers without overwriting
-the registers it is trying to save?
-
-I don't know yet - Saturday 11 July 02:30:22
+| Offset | Field Identifier | Type | Formal Semantics |
+|:---:|:---|:---|:---|
+| `0x00` | `PCB_FLAGS_STATE` | Word | Bits 0..3: State ($0=\text{Free}, 1=\text{Ready}, 2=\text{Run}, 3=\text{Block}, 4=\text{Zombie}$)<br/>Bit 15: `CAP_MMIO` permission |
+| `0x01` | `PCB_PID` | UShort | Process ID ($1 \le \text{PID} \le 65535$, $0 = \text{Idle Task}$) |
+| `0x02` | `PCB_NXPC` | Addr | Task resume instruction pointer (latched `epc`) |
+| `0x03` | `PCB_R1` | Word | Context snapshot: `r1` (Arg 1 / Return Value) |
+| `0x04` | `PCB_R2` | Word | Context snapshot: `r2` (Arg 2) |
+| `0x05` | `PCB_R3` | Word | Context snapshot: `r3` (Arg 3) |
+| `0x06` | `PCB_R4` | Word | Context snapshot: `r4` (Callee-saved 1) |
+| `0x07` | `PCB_R5` | Word | Context snapshot: `r5` (Callee-saved 2) |
+| `0x08` | `PCB_R6` | Addr | Context snapshot: `r6` (User Stack Pointer `SP`) |
+| `0x09` | `PCB_R7` | Addr | Context snapshot: `r7` (Link Register `LR`) |
+| `0x0A` | `PCB_BASE` | Addr | Physical memory partition lower bound |
+| `0x0B` | `PCB_BOUND` | Addr | Physical memory partition upper bound |
+| `0x0C` | `PCB_HEAP_TOP` | Addr | Current logical dynamic heap ceiling (`break`) |
+| `0x0D` | `PCB_QUANTUM` | Short | Remaining execution slice ticks |
+| `0x0E` | `PCB_WAIT_ID` | Word | Target PID or IPC rendezvous partner |
+| `0x0F` | `PCB_NEXT` | Addr | Memory link to next PCB in ready queue |
