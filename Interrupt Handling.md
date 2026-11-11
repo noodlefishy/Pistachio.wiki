@@ -1,28 +1,40 @@
-Interrupts and Traps allow userland programs to pause and hand control to the kernel. (eg, printing characters to the
-screen).
+Interrupts and Traps allow running programs to pause and hand control over to the micro kernel. They handle everything from system calls to hardware timers, keyboard presses, and page protection faults!!!!!!
 
-## The Trigger
+---
 
-A userland program requests an OS action by triggering a **software trap** using the `syscall` macro.
+## The Vector Table (`0x0000 - 0x000F`)
+When a trap or interrupt occurs, the cpu automatically:
+1. Elevates privilege ring to **ring 0**.
+2. Latches the current program counter to the Exception Program Counter `epc = pc`.
+3. Disables hardware interrupts atomically to protect kernel state.
+4. Jumps to the absolute address matching the vector's index.
+
+
+| Vector Offset | Identifier    | Class        | Semantics                                              |
+| :-----------: | :------------ | :----------- | :----------------------------------------------------- |
+|   `0x0000`    | `VEC_RESET`   | Synchronous  | Cold boot entry point                                  |
+|   `0x0001`    | `VEC_PANIC`   | Synchronous  | Kernel panic / system halt (`jalr r0 r0 1`)            |
+|   `0x0002`    | `VEC_SYSCALL` | Synchronous  | Unprivileged system call request (`jalr r0 r0 2`)      |
+|   `0x0003`    | `VEC_SEGV`    | Fault        | Base/Bounds partition violation or illegal MMIO access |
+|   `0x0004`    | `VEC_ILL`     | Fault        | Undefined or illegal instruction decode                |
+|   `0x0008`    | `IRQ_TIMER`   | Asynchronous | Hardware PIT expiration tick (Preemptive scheduler)    |
+|   `0x0009`    | `IRQ_CONS`    | Asynchronous | Terminal console character received                    |
+|   `0x000A`    | `IRQ_DISP`    | Asynchronous | Display canvas vertical blank (VSYNC pulse)            |
+|   `0x000B`    | `IRQ_DMA`     | Asynchronous | DMA block transaction completed                        |
+|   `0x000F`    | `VEC_RTI`     | Control      | Return From Interrupt / Ring drop (`jalr r0 r0 15`)    |
+## Triggering a System Call
+User land tasks request microkernel services using the `syscall` macro:
 
 ```assembly
-syscall 5       // Expands to: jalr r0, r0, 5 
+movi r1 0x0005  // SYS_IPA_CALL service ID
+movi r2 #2      // Target PID 2 (fs_srv)
+syscall #2      // Expands to jalr r0 r0 #2
 ```
 
-## Hardware Response
-
-When the CPU executes a `jalr` with an immediate value greater than `0`, it automatically:
-
-- **Changes Privilege Level**: Switches from User Mode to Kernel Mode.
-- **Saves State**: Copies the current `pc` to the hidden `epc` (Exception Program Counter).
-- **Vector Jump**: Uses the immediate (eg, `5`) as an offset/address in the Vector Table (`0x0002` - `0x003F`).
-
-# Returning from Interrupt (RTI)
-
-To return control back to the userland program, the OS triggers Trap 15 (Return From Interrupt).
-
+## Returning From Interrupt (RTI)
+To return control back to an unprivileged task, the microkernel executes
 ```assembly
-jalr r0, r0, 15
+jalr r0 r0 15   // Vector 0x000F (VEC_RTI)
 ```
 
-The hardware drops privilege level back to User Mode, restores `pc = epc`, and resumes the user program!!
+The cpu hardware drops privilages back to **ring 1**, restores `pc = epc`, and re-enables hardware interupts ✨ 

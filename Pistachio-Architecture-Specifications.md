@@ -8,9 +8,11 @@ of running a kernel!!
 
 - **Word Size:** 16 bits. All registers, instructions, and data paths are exactly 16 bits wide.
 - **Address Space:** 16-bit **word-addressed**.  
-  _(Note: Unlike modern x86/ARM processors which are byte-addressed, address `0x0001` in Pistachio refers to the second
-  16-bit word in memory, not the second byte!!)._
-- **Execution Model:** Fetch-Decode-Execute cycle. (Memory and Writeback are currently integrated into the cycle).
+  _(Note: Unlike modern x86/ARM processors which are byte-addressed, address `0x0001` in Pistachio refers to the second 16-bit word in memory, not the second byte!!)._
+- **Execution Rings:** There are two hardware privilege levels:
+	- **Ring 0 (Kernel Mode):** Full access, zero restriction access to all $2^{16}$ physical memory words and MMIO registers
+	- **Ring 1 (User Mode):** Isolated via hardware **base and bounds** translation
+- **Execution Model:** Fetch-Decode-Execute-Memory-Writeback cycle with hardware traps
 
 ---
 
@@ -26,16 +28,27 @@ flow.
 
 ### Internal / Hidden Registers
 
-* **`pc` (Program Counter):** A 16-bit register holding the memory address of the next instruction to fetch.
-* **`epc` (Exception Program Counter):** A 16-bit register that stores the `pc` when a software trap or hardware
-  interrupt occurs, allowing the OS to resume later.
+- **`pc` (Program Counter):** A 16-bit register holding the memory address of the next instruction to fetch.
+- **`epc` (Exception Program Counter):** A 16-bit register that stores the `pc` when a software trap or hardware interrupt occurs, allowing the kernel to resume execution later.
+- **`pbr` (Partition Base Register):** A 16-bit physical address offset added automatically to all user mode memory access.
+- **`plr` (Partition Limit Register):** A 16-bit physical ceiling. If an unprivileged instruction accesses an address $\ge \text{plr}$, the cpu shall abort writeback and trigger a segmentation fault :C.
+
 
 ---
 
+
+## Hardware Base & Bounds Translation (Ring 1)
+When the cpu executes in user mode (ring 1), every instruction fetch, load (`lw`), and store (`sw`) is translated in hardware.
+
+$$
+\text{Physical Address} = \text{Logical Address} + \text{Partition Base} 
+$$
+If $\text{Physical Address} \ge \text{Partition Base}$ or attempts to access kernel space, the instruction aborts and the cpu traps `0x0003` (`VEC_SEGV`)
+
+
 ## Instruction Word Formats
 
-Every instruction in the Pistachio ISA is exactly one word (16 bits) long. The bits are divided into three strictly
-enforced layout formats: **RRR**, **RRI**, and **RI**.
+Every instruction in the Pistachio ISA is exactly one word (16 bits) long. The bits are divided into three strictly enforced layout formats: **RRR**, **RRI**, and **RI**.
 
 ### A. RRR-Type (Register-Register-Register)
 
@@ -92,10 +105,9 @@ During normal execution, the CPU fetches the instruction from the address in `pc
 executes. A **Trap Mechanism** is triggered if the immediate in a `jalr` instruction is **non-zero**.
 
 - **Halt (`jalr r0, r0, 1`)**:
-  A trap with immediate `1` stops the CPU and prints register states.
+	- A trap with immediate `1` stops the cpu and prints register states.
 - **Return from Interrupt (`jalr r0, r0, 15`)**:
-  A trap with immediate `15` is a hardware trigger. It restores `pc` to the value in `epc` and drops privileges back to
-  user mode.
+	- Immediate `15` is the hardware `RTI` trigger. It restores `pc = epc` and drops privileges back to user mode and re-enabled hardware interrupts
 - **Standard Traps (`jalr r0, r0, X`)**:
     1. Switch CPU from user mode to kernel mode.
     2. Save current `pc` to the `epc` register.
