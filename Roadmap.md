@@ -18,9 +18,9 @@ A phased, dependency-ordered engineering roadmap for building **PISTACHIO-μK** 
 
 _Before writing assembly in `kernel.lx`, the emulator must provide the hardware switches the kernel needs to control tasks and memory._
 
-- [ ] **Base & Limit Hardware Isolation (`Cpu.kt`)**
-  - [ ] Add `var base: UShort = 0u` and `var bound: UShort = 0u` to `Cpu.kt`.
-  - [ ] Add dynamic runtime address translation in instruction fetch and memory read/write:
+- [x] **Base & Limit Hardware Isolation (`Cpu.kt`)**
+  - [x] Add `var base: UShort = 0u` and `var bound: UShort = 0u` to `Cpu.kt`.
+  - [x] Add dynamic runtime address translation in instruction fetch and memory read/write:
     `Physical Address = Logical Address + base`.
   - [ ] Add bounds assertion: if `Physical Address >= bound` and `!isKernelMode`, abort writeback and trigger Vector `0x0003` (`VEC_SEGV`).
 - [ ] **Memory-Mapped CPU Control Registers (`CpuControlRegisters.kt`)**
