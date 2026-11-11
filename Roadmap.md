@@ -16,18 +16,18 @@ A phased, dependency-ordered engineering roadmap for building **PISTACHIO-μK** 
 
 ## Phase 1: Hardware Hooks & Control Registers (Kotlin)
 
-*Before writing assembly in `kernel.lx`, the emulator must provide the hardware switches the kernel needs to control tasks and memory.*
+_Before writing assembly in `kernel.lx`, the emulator must provide the hardware switches the kernel needs to control tasks and memory._
 
-- [ ] **Base & Bounds Hardware Isolation (`Cpu.kt`)**
+- [ ] **Base & Limit Hardware Isolation (`Cpu.kt`)**
   - [ ] Add `var base: UShort = 0u` and `var bound: UShort = 0u` to `Cpu.kt`.
   - [ ] Add dynamic runtime address translation in instruction fetch and memory read/write:
     `Physical Address = Logical Address + base`.
   - [ ] Add bounds assertion: if `Physical Address >= bound` and `!isKernelMode`, abort writeback and trigger Vector `0x0003` (`VEC_SEGV`).
 - [ ] **Memory-Mapped CPU Control Registers (`CpuControlRegisters.kt`)**
   - [ ] Create a device mapped to `0xFFE0`–`0xFFE3`:
-    - `0xFFE0`: `CPU_EPC` (Read/overwrite exception program counter).
-    - `0xFFE1`: `CPU_BASE` (Set memory base).
-    - `0xFFE2`: `CPU_BOUND` (Set memory bound).
+    - `0xFFE0`: `CPU_EPC`   (Read/overwrite exception program counter).
+    - `0xFFE1`: `CPU_PBR`   (Set memory base).
+    - `0xFFE2`: `CPU_PLR`   (Set memory bound).
     - `0xFFE3`: `CPU_FLAGS` (Bit 0: Enable MMIO capability for task).
   - [ ] Attach `CpuControlRegisters` to `MemoryBus.kt`.
 - [ ] **Hardware Timer Tick (`ProgrammableIntervalTimer.kt`)**
@@ -52,11 +52,11 @@ A phased, dependency-ordered engineering roadmap for building **PISTACHIO-μK** 
   - [ ] Reserve word `0x003E` in Vector Space.
   - [ ] Implement `sw r1 [r0 + 62]` on trap entry to free up `r1` without clobbering any register.
 - [ ] **Static Process Control Block (PCB) Pool**
-  - [ ] Allocate a static array of 16-word PCBs in supervisory RAM (`0x0040`+).
-  - [ ] Implement PCB fields: `STATE`, `PID`, `NXPC`, `R1`–`R7`, `BASE`, `BOUND`, `HEAP_TOP`, `QUANTUM`.
+  - [ ] Allocate a static array of 16-word Pcbs in supervisory RAM (`0x0040`+).
+  - [ ] Implement Pcb fields: `STATE`, `PID`, `NXPC`, `R1`–`R7`, `PBR`, `PLR`, `HEAP_TOP`, `QUANTUM`.
 - [ ] **The Context Switcher**
   - [ ] Save outgoing task registers `r1`–`r7` into `PCB_A`.
-  - [ ] Reprogram hardware `CPU_BASE` and `CPU_BOUND` via `0xFFE1`/`0xFFE2` to `PCB_B`.
+  - [ ] Reprogram hardware `CPU_PBR` and `CPU_PLR` via `0xFFE1`/`0xFFE2` to `PCB_B`.
   - [ ] Write `PCB_B.nxpc` to `CPU_EPC` (`0xFFE0`).
   - [ ] Restore incoming task registers `r1`–`r7` from `PCB_B`.
   - [ ] Execute `jalr r0 r0 15` (`VEC_RTI`) to resume Task B in User Mode!
@@ -69,18 +69,18 @@ A phased, dependency-ordered engineering roadmap for building **PISTACHIO-μK** 
 
 ## Phase 3: System Calls & Synchronous IPC
 
-*Giving isolated tasks a safe, controlled way to communicate.*
+_Giving isolated tasks a safe, controlled way to communicate._
 
 - [ ] **Syscall Entry Gate (`0x0002`)**
-  - [ ] Save caller context to PCB.
-  - [ ] Switch stack pointer `r6` to supervisory stack (`0x2DFF`).
+  - [ ] Save caller context to Pcb.
+  - [ ] Switch stack pointer `r6` to ring 0 stack (`0x2DFF`).
   - [ ] Inspect Syscall ID in `r1` and branch via dispatch table.
 - [ ] **Core Lifecycle Syscalls**
   - [ ] `SYS_YIELD` (`0x0001`): Relinquish remaining time quantum.
   - [ ] `SYS_EXIT` (`0x0002`): Mark task as `STATE_ZOMBIE` and switch away.
   - [ ] `SYS_SLEEP` (`0x0004`): Place calling task on a timer wait-queue.
 - [ ] **Synchronous Direct Register IPC**
-  - [ ] `SYS_IPC_CALL` (`0x0005`): Transfer `r3`–`r5` into receiver PCB and block caller.
+  - [ ] `SYS_IPC_CALL` (`0x0005`): Transfer `r3`–`r5` into receiver Pcb and block caller.
   - [ ] `SYS_IPC_REPLY_WAIT` (`0x0006`): Deliver reply and block server awaiting next request.
 - [ ] **Partition Memory Growth**
   - [ ] `SYS_BRK` (`0x000A`): Validate requested ceiling against stack pointer and adjust `PCB_HEAP_TOP`.
@@ -91,7 +91,7 @@ A phased, dependency-ordered engineering roadmap for building **PISTACHIO-μK** 
 
 ## Phase 4: Toolchain & Binary Format Upgrades
 
-*Updating the compiler and standard library so user programs compile to zero-origin logical addresses.*
+_Updating the compiler and standard library so user programs compile to zero-origin logical addresses._
 
 - [ ] **LEAF v2 Binary Format (`compiler/src/linking/Header.kt`)**
   - [ ] Implement formal 8-word header: `MAGIC (0x1E00)`, `VERSION (2)`, `ENTRY`, `CODESZ`, `DATASZ`, `BSS_SZ`, `STKSZ`, `FLAGS`.
@@ -107,7 +107,7 @@ A phased, dependency-ordered engineering roadmap for building **PISTACHIO-μK** 
 
 ## Phase 5: Storage & Filesystem Server (`fs_srv.lx`)
 
-*Moving disk control and file structures into an isolated userland service.*
+_Moving disk control and file structures into an isolated userland service._
 
 - [ ] **RAMDisk Boot Image Window (`0x2E00`–`0x2FFF`)**
   - [ ] Embed pre-compiled `fs_srv.bin` directly into kernel image space.
@@ -127,11 +127,11 @@ A phased, dependency-ordered engineering roadmap for building **PISTACHIO-μK** 
 
 ## Phase 6: The Userland Shell (`psh.lx`)
 
-*The final milestone: an interactive operator environment.*
+_The final milestone: an interactive operator environment._
 
 - [ ] **Interactive REPL**
   - [ ] Read lines from `stdin` via IPC.
-  - [ ] Tokenize single-space, comma-free command strings.
+  - [ ] Tokenise single-space, comma-free command strings.
 - [ ] **Built-in Command Suite**
   - [ ] `help`: Print supported commands.
   - [ ] `cd` & `pwd`: Manage working directory inode.
@@ -139,10 +139,10 @@ A phased, dependency-ordered engineering roadmap for building **PISTACHIO-μK** 
   - [ ] `cat`: Stream file contents to `stdout`.
   - [ ] `ps`: Query microkernel task list.
   - [ ] `kill`: Terminate a process via `SYS_KILL`.
-  - [ ] `mem`: Display physical partition utilization.
+  - [ ] `mem`: Display physical partition utilisation.
   - [ ] `clear`: Reset terminal display.
 - [ ] **Program Spawner**
   - [ ] Read target `.bin` header, allocate partition via `SYS_SPAWN`, stream segments, and set up `argc`/`argv` stack.
   - [ ] Synchronous wait via `SYS_WAITPID` (or background execution with `&`).
   - [ ] Stream redirection support (`>` and `<`).
-```
+
