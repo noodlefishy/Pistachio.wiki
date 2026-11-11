@@ -1,10 +1,3 @@
-> **Implementation Warning!** ⚠️⚠️⚠️  
-> The LEAF standard is scheduled for a re-work. The `lx` toolchain currently outputs and reads **LEAF V1** (plain-text
-> file containing `@address` & decimal machine code words).
->
-> This specification outlines **LEAF V2**, which takes heavy inspiration from ELF and is planned for future
-> implementations of the Pistachio VM!!
-
 The **LEAF** (Loomy Executable Arbitrary Format) is the main executable and linkable binary standard for the Pistachio
 VM.
 
@@ -18,18 +11,38 @@ The file layout is divided into structured blocks. Like memory, the LEAF binary 
 4. Segment Data (Code & Memory)
 5. Symbol Table (Debugging)
 
-## Header
+## Header Layout (8 words)
 
-| Word Offset | Name     | Description                                                    | Value Example     |
-|-------------|----------|----------------------------------------------------------------|-------------------|
-| `0x00`      | `h_magc` | A magic number to identify the file format.                    | `0x1E00` ("LXOO") |
-| `0x01`      | `h_vers` | LEAF format version.                                           | `0x0002`          |
-| `0x02`      | `h_enty` | The **Entry Point**: The absolute memory address for `main`.   | `0x3000`          |
-| `0x03`      | `h_phum` | Number of program headers (segments) in the table.             | `0x0002`          |
-| `0x04`      | `h_phof` | Word offset in the file where the Program Header Table begins. | `0x0008`          |
-| `0x05`      | `h_shum` | Number of Section headers. (Can be 0).                         | `0x0003`          |
-| `0x06`      | `h_shof` | Word offset in the file where the Section Header Table starts. | `0x005A`          |
-| `0x07`      | `h_flgs` | Architecture flags (eg, privilege levels required).            | `0x0000`          |
+| Offset | Identifier     | Formal Semantics                                                  |
+|-------:|----------------|-------------------------------------------------------------------|
+| `0x00` | `LEAF_MAGIC`   | Magic identity signature: `0x1E00` ("LX")                         |
+| `0x01` | `LEAF_VERSION` | Format revision: `0x0002` (v2)                                    |
+| `0x02` | `LEAF_ENTRY`   | Logical entry point offset (relative to base, typically `0x0000`) |
+| `0x03` | `LEAF_CODESZ`  | Executable machine code segment size in words                     |
+| `0x04` | `LEAF_DATASZ`  | Initialized data segment size in words                            |
+| `0x05` | `LEAF_BSS_SZ`  | Uninitialized zero-fill BSS segment size in words                 |
+| `0x06` | `LEAF_STKSZ`   | Minimum stack reservation in words                                |
+| `0x07` | `LEAF_FLAGS`   | **Requested Ability Mask**                                        |
+
+### Requested Ability Flags (`LEAF_FLAGS`)
+
+Instead of insecure multi-user permissions, binaries request specific hardware privileges via bitmasks:
+
+- **Bit 0 (`0x0001`):** `CAP_SYS_SPAWN` (Allowed to create child processes)
+- **Bit 1 (`0x0002`):** `CAP_SYS_KILL` (Allowed to terminate other tasks)
+- **Bit 2 (`0x0004`):** `CAP_DEV_CONSOLE` (Direct MMIO access to Console `0xFF00`)
+- **Bit 3 (`0x0008`):** `CAP_DEV_DISPLAY` (Direct MMIO access to Display `0xFF03`)
+- **Bit 4 (`0x0010`):** `CAP_DEV_STORAGE` (Direct MMIO access to Disk DMA `0xFF80`)
+- **Bit 5 (`0x0020`):** `CAP_DEV_NET` (Direct MMIO access to Sockets `0xFF70`)
+
+> **Security Invariant:** The kernel validates `LEAF_FLAGS` against the on-disk Inode capabilities (`IN_CAPS`) at launch.
+> $$\text{Effective Caps} = \text{LEAF\_FLAGS} \;\&\; \text{IN\_CAPS}$$
+> An untrusted binary cannot grant itself hardware permissions!
+
+---
+
+
+
 
 ## Program Headers (Segments)
 
@@ -46,7 +59,7 @@ words.
 ### The beauty of `.BSS`
 
 If you want an array like `.space 1000`, LEAF V1 forces the linker to write 1000 zeroes to the file, bloating its size.
-In LEAF V2, the linker simply makes a `BSS` segment of size 1000. The file stays microscopic, and the OS dynamically
+In LEAF V2, the linker simply makes a `LEAF_BSS_SZ` segment of size 1000. The file stays microscopic, and the OS dynamically
 allocates the zeroes in memory when loading the program!!
 
 ## Sections & Debugging

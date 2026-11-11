@@ -2,7 +2,21 @@
 
 # Terminal Console I/O (`lib/io.lx`)
 
-The **IO** library manages text streaming and keyboard polling routines, interfacing directly with the Terminal Console MMIO controller (`0xFF00`–`0xFF02`).
+The **IO** library manages text streaming and keyboard polling routines, interfacing directly with the Terminal Console
+MMIO controller (`0xFF00`–`0xFF02`).
+
+---
+
+## Bare-Metal vs Operating System Mode
+
+- **Bare-Metal Mode:** Routines write directly to MMIO `0xFF00` and read from `0xFF01`.
+- **OS Mode (Microkernel):** Unprivileged user processes cannot touch `0xFF00` directly. Instead, `prints` and `readln`
+  stream data through **Standard Output (FD 1)** and **Standard Input (FD 0)** via microkernel IPC calls to the Console
+  Server.
+
+> **The Redirection Superpower:** Because OS mode uses abstract file descriptors instead of hardcoded MMIO addresses,
+> your programs automatically support shell redirection (`program > output.txt`) and pipeline chaining!!
+
 
 ---
 

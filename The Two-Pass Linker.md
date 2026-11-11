@@ -61,37 +61,41 @@ Each exported symbol's local offset is added to its file's assigned base address
 Pass 2 allocates the output binary buffer, copies raw machine code payloads into their assigned locations, and patches
 all relocatable instruction words.
 
+### The Relocatable Base Model
+
+In Pistachio's microkernel architecture, applications are linked to assume a **Logical Base Address of `0x0000`**:
+
+$$\text{Address}_{\text{file}_n} = \text{baseAddress} + 3 + \sum_{i=0}^{n-1} \text{payloadSize}_i$$
+
+When running in User Mode (Ring 1), the cpu's hardware `pbr` register translates logical `0x0000` to the process's
+physical memory partition dynamically!
+
+---
+
+### The Bootstrap Vector
+
+The Linker automatically reserves the first 3 words of the binary for the entry jump:
+
+```assembly
+// Generated automatically at logical address 0x0000:
+lui  r7 (main >> #6)        // Load top 10 bits of main
+addi r7 r7 (main & #0x3F)   // Load bottom 6 bits of main
+jalr r0 r7 #0               // Jump to main
+```
+
+---
+
 ### Relocation Types & Patching Formulas
 
 For each entry in an object file's relocation table, the Linker looks up the target symbol's absolute address in the
 global `symbolMap` and applies the corresponding bitwise patch:
 
-#### 1. `ABS_16` (Absolute 16-bit Word)
-
-Used for data directives like `.fill symbol`. Replaces the word entirely:
-$$\text{Word} \leftarrow \text{TargetAddress}$$
-
-#### 2. `ABS_LUI` (Load Upper Immediate)
-
-Used by `movi` and `call` macros to load the upper 10 bits of an address into bits 9–0 of the instruction:
-$$\text{Upper10} = (\text{TargetAddress} \gg 6) \land \text{0x03FF}$$
-$$\text{Word} \leftarrow \text{InstructionWord} \lor \text{Upper10}$$
-
-#### 3. `ABS_LLI` (Load Lower Immediate)
-
-Used by `movi` and `call` macros to load the lower 6 bits of an address into bits 5–0 of the instruction:
-$$\text{Lower6} = \text{TargetAddress} \land \text{0x003F}$$
-$$\text{Word} \leftarrow \text{InstructionWord} \lor \text{Lower6}$$
-
-#### 4. `REL_7` (PC-Relative 7-bit Branch Offset)
-
-Used by conditional branch instructions (`beq`, `bne`). Calculates the relative jump offset from the instruction's
-location:
-$$\text{Offset} = \text{TargetAddress} - (\text{InstructionAddress} + 1)$$
-
-* **Range Enforcement:** If $\text{Offset} \notin [-64, 63]$, the Linker aborts and throws a
-  `"Branch Target Out of Range Error"`.
-  $$\text{Word} \leftarrow \text{InstructionWord} \lor (\text{Offset} \land \text{0x007F})$$
+| Type      | Formula                                                      | Purpose                                 |
+|-----------|--------------------------------------------------------------|-----------------------------------------|
+| `ABS_16`  | $\text{Word} \leftarrow \text{Target}$                       | `.fill label` absolute word references  |
+| `ABS_LUI` | $\text{Upper10} = (\text{Target} \gg 6) \land \text{0x03FF}$ | `movi` and `call` upper address loads   |
+| `ABS_LLI` | $\text{Lower6} = \text{Target} \land \text{0x003F}$          | `movi` and `call` lower address loads   |
+| `REL_7`   | $\text{Offset} = \text{Target} - (\text{PC} + 1)$            | `beq` and `bne` relative branch targets |
 
 ---
 

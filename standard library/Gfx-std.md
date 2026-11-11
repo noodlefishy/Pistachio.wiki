@@ -2,9 +2,16 @@
 
 # Pixastachio 2D Graphics Engine (`lib/gfx.lx`)
 
-The **Gfx** library serves as the Hardware Abstraction Layer for the Pixastachio 64×64 RGB565 retro canvas (`0xFF03`–`0xFF0B`). It provides drawing primitives, shapes, sprites, and bitmap text.
+The **Gfx** library serves as the Hardware Abstraction Layer for the Pixastachio 64×64 RGB565 retro canvas (`0xFF03`–
+`0xFF0B`). It provides drawing primitives, shapes, sprites, and bitmap text.
 
 ---
+
+## Capability Warning! ⚠️
+
+Under the microkernel security model, writing directly to the display registers (`0xFF03`–`0xFF09`) requires the binary
+to be authorised with the **`ABL_DEV_DISPLAY`** capability bit in its `LEAF_FLAGS` and on-disk Inode. Unprivileged tasks
+without this capability must stream frames through the Display Server via IPC!
 
 ## Hardware Port Operation (`0xFF07`–`0xFF09`)
 

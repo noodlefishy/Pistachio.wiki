@@ -1,132 +1,148 @@
-Technical road map for the project's upcoming development milestones for the Pistachio hardware, Ink Assembly standard
-library and kernel design.
+# Pistachio OS Development Roadmap !!!
 
-## Phase 1: Development & Tooling
+A phased, dependency-ordered engineering roadmap for building **PISTACHIO-μK** from scratch
+---
 
-*Building the safety net. Before writing complex algorithms, we need ways to debug them and automate testing ✨*
-- [x] **[NEW] Parser Refactoring (Untangling the Spaghetti)**
-  - [x] Decouple into Lexer & Parser Passes
-  - [x] Dedicated Tokenizer Class
-  - [x] Abstract Scope Resolution
-  - [x] Instruction Sizer Class
-  - [x] Contextual Exception Handler
+## Current Status: Clean Slate (`kernel.lx`: `// ????`)
 
-- [x] **Interactive CLI Debugger (`lx-dbg`)**
-  - [x] GDB-style REPL Interface
-  - [x] Quality of Life: "Empty Enter" Repeat
-  - [x] Execution Control (`step`, `run`)
-  - [x] Target Stepping (`until <target>`)
-  - [x] Breakpoint Management (`break`, `clear`)
-  - [ ] Contextual Disassembly Window
-  - [x] Live State Inspection
-- [x] **Automated Testing Framework**
-  - [x] `lx test` command to run headless unit tests
-  - [x] Exit code monitoring for CI/CD pipelines
-- [ ] **[NEW] Advanced Macro Preprocessor**
-  - [x] Register-to-register `mov rA, rB`
-  - [x] **[NEW] Pseudo-Arithmetic Instructions**
-    - [x] `sub rA, rB, rC`
-    - [x] `subi rA, rB, #imm`
-    - [x] `clr rA` 
-  - [x] **[NEW] Boolean Logic Layers**
-    - [x] `not rA, rB`
-    - [x] `and rA, rB, rC`
-    - [x] `or rA, rB, rC` 
-  - [x] **[NEW] Synthetic Branching Macros**
-    - [x] `bne rA, rB, label`
-    - [x] `blt rA, rB, label`
-    - [x] `bgt rA, rB, label`
-  - [ ] **[NEW] Preprocessor Hygiene & Scoping**
-    - [x] Macro Local Label Generation
-    - [ ] User Constants (`.equ NAME, value`) 
-    - [ ] Conditional assembly (`.ifdef`, `.ifndef`)
-  - [ ] **[NEW] Bulk Register Operations**
-    - [ ] `pushm {r1, r2, r4}`
-    - [ ] `popm {r1, r2, r4}`
-- [x] **Post-Mortem Debugging**
-  - [x] Hex dumps, register state, and history traces (`.regs`, `.hex`)
+- Phase 1: Hardware Hooks 
+- Phase 2: Microkernel Core
+- Phase 3: Syscalls & IPC
+- Phase 4: LEAF v2 & Toolchain
+- Phase 5: Storage & fs_srv
+- Phase 6: Userland Shell (psh)
 
-## Phase 2: Memory & Foundation (Software Primitives)
+---
 
-*The building blocks. We cannot build lists or hashmaps without memory allocators*
+## Phase 1: Hardware Hooks & Control Registers (Kotlin)
 
-- [ ] **Error Handling & Unit Testing (`assert.lx`)**
-  - [ ] `assert_eq`, `assert_neq`
-  - [ ] Kernel panic triggers and logging
-- [x] **Memory Operations (`mem.lx`)**
-  - [x] `mem_cpy` (copy blocks of memory)
-  - [x] `mem_move` (safe copy for overlapping memory)
-  - [x] `mem_set` (fill memory with a byte/word)
-- [x] **Heap Allocation (`alloc.lx`)**
-  - [x] Basic Heap (`alloc` and `free`)
-  - [x] Arena Allocators (for fast, bulk memory management)
-- [x] **Advanced Maths & Logic (`maths.lx`, `logic.lx`)**
-  - [x] Integer Division & Modulo
-  - [x] PRNG (Random Numbers)
-  - [x] NOT, OR, AND, XOR & Bit-shifts
+*Before writing assembly in `kernel.lx`, the emulator must provide the hardware switches the kernel needs to control tasks and memory.*
 
-## Phase 3: Algorithms & Data Structures
+- [ ] **Base & Bounds Hardware Isolation (`Cpu.kt`)**
+  - [ ] Add `var base: UShort = 0u` and `var bound: UShort = 0u` to `Cpu.kt`.
+  - [ ] Add dynamic runtime address translation in instruction fetch and memory read/write:
+    `Physical Address = Logical Address + base`.
+  - [ ] Add bounds assertion: if `Physical Address >= bound` and `!isKernelMode`, abort writeback and trigger Vector `0x0003` (`VEC_SEGV`).
+- [ ] **Memory-Mapped CPU Control Registers (`CpuControlRegisters.kt`)**
+  - [ ] Create a device mapped to `0xFFE0`–`0xFFE3`:
+    - `0xFFE0`: `CPU_EPC` (Read/overwrite exception program counter).
+    - `0xFFE1`: `CPU_BASE` (Set memory base).
+    - `0xFFE2`: `CPU_BOUND` (Set memory bound).
+    - `0xFFE3`: `CPU_FLAGS` (Bit 0: Enable MMIO capability for task).
+  - [ ] Attach `CpuControlRegisters` to `MemoryBus.kt`.
+- [ ] **Hardware Timer Tick (`ProgrammableIntervalTimer.kt`)**
+  - [ ] Update PIT so that reaching zero triggers a hardware interrupt on Vector `0x0008` (`IRQ_TIMER`), rather than requiring software polling.
+- [ ] **Hardware Atomicity Contract (`Cpu.kt`)**
+  - [ ] Automatically mask external hardware interrupts whenever `isKernelMode == true`.
+  - [ ] On `jalr r0 r0 15` (`VEC_RTI`), restore `pc = epc`, drop `isKernelMode = false`, and unmask interrupts.
 
-*Now that we have `alloc` and a debugger, complex structures are now possible*
+---
 
-- [x] **String Manipulation (`string.lx`)**
-  - [x] `str_len`, `str_cmp`, `str_cat`, `str_cpy`
-- [x] **Formatting (`fmt.lx`)**
-  - [x] Integer ↔ ASCII & Hex conversions
-- [x] **Data Structures (`structs.lx`)**
-  - [ ] Dynamic Arrays
-  - [x] Linked Lists
-  - [ ] Hashmaps & Sets
-- [ ] **Sorting & Searching (`algo.lx`)**
-  - [ ] Binary search
-  - [x] Bubble sort & Quick sort
-- [ ] **[NEW] Bitwise Utilities (`bits.lx`)**
-  - [ ] Pop-count (count set bits)
-  - [ ] Bit flag toggling macros
+## Phase 2: Microkernel Core & Preemption (`kernel.lx`)
 
-## Phase 4: Hardware Peripherals & MMIO
+*The smallest possible kernel: getting two hardcoded tasks to preempt each other using timer ticks.*
 
-*Expanding what the virtual machine can physically do.*
+- [ ] **Vector Table Trampolines (`0x0000`–`0x000F`)**
+  - [ ] `0x0000`: Reset / Boot vector.
+  - [ ] `0x0001`: Panic halt (`jalr r0 r0 1`).
+  - [ ] `0x0002`: System call gate.
+  - [ ] `0x0003`: Segmentation fault handler (prints crashed PID and halts).
+  - [ ] `0x0008`: Timer interrupt tick (`IRQ_TIMER`).
+- [ ] **The Zero-Clobber Register Stash**
+  - [ ] Reserve word `0x003E` in Vector Space.
+  - [ ] Implement `sw r1 [r0 + 62]` on trap entry to free up `r1` without clobbering any register.
+- [ ] **Static Process Control Block (PCB) Pool**
+  - [ ] Allocate a static array of 16-word PCBs in supervisory RAM (`0x0040`+).
+  - [ ] Implement PCB fields: `STATE`, `PID`, `NXPC`, `R1`–`R7`, `BASE`, `BOUND`, `HEAP_TOP`, `QUANTUM`.
+- [ ] **The Context Switcher**
+  - [ ] Save outgoing task registers `r1`–`r7` into `PCB_A`.
+  - [ ] Reprogram hardware `CPU_BASE` and `CPU_BOUND` via `0xFFE1`/`0xFFE2` to `PCB_B`.
+  - [ ] Write `PCB_B.nxpc` to `CPU_EPC` (`0xFFE0`).
+  - [ ] Restore incoming task registers `r1`–`r7` from `PCB_B`.
+  - [ ] Execute `jalr r0 r0 15` (`VEC_RTI`) to resume Task B in User Mode!
+- [ ] **100 Hz Preemptive Round-Robin**
+  - [ ] Decrement `PCB_QUANTUM` on each `IRQ_TIMER` tick.
+  - [ ] Switch context when quantum reaches zero.
+  - [ ] **Milestone 1:** Boot two dummy infinite loops in separate memory spaces and verify they take turns executing!
 
-- [ ] **[NEW] Programmable Interrupt Controller (PIC)**
-  - [ ] Hardware IRQ lines to support real-time events (instead of polling)
-- [ ] **Timing Control**
-  - [ ] Programmable Interval Timer (PIT) for dynamic millisecond delays
-- [ ] **Input & Block Storage**
-  - [ ] Keyboard STDIN hardware interrupts
-  - [ ] Block storage drive via DMA (Direct Memory Access)
-- [x] **Pixastachio Display (`gfx.lx`)**
-  - [x] 8x8 (or larger) RGB565 memory-mapped canvas
-  - [x] VSYNC detection
-  - [ ] Sprite blit-ing and shape rendering
+---
 
-## Phase 5: The Pistachio Kernel (OS)
+## Phase 3: System Calls & Synchronous IPC
 
-*Tying it all together into an operating system.*
+*Giving isolated tasks a safe, controlled way to communicate.*
 
-- [ ] **Context Switching (`ctx.lx`)**
-  - [ ] State preservation (`r1`-`r7`, `epc`)
-  - [ ] Process Control Block (PCB) structure
-- [ ] **The Scheduler (`sched.lx`)**
-  - [ ] Preemptive Round-Robin queue via hardware timer interrupts
-  - [ ] Process states (Running, Sleeping, Zombie)
-- [ ] **System Calls & IPC (`sys.lx`)**
-  - [ ] Standardised kernel ABI via `syscall`
-  - [ ] Shared memory pages & Kernel-managed message pipes
-- [ ] **[NEW] File System (Pistachio-VFS)**
-  - [ ] Basic FAT-like file system to read/write files to the Block Storage peripheral
-- [ ] **Security & Stability**
-  - [ ] Hardware segmentation faults (Memory Protection)
-  - [ ] Safe halting and register dumping
+- [ ] **Syscall Entry Gate (`0x0002`)**
+  - [ ] Save caller context to PCB.
+  - [ ] Switch stack pointer `r6` to supervisory stack (`0x2DFF`).
+  - [ ] Inspect Syscall ID in `r1` and branch via dispatch table.
+- [ ] **Core Lifecycle Syscalls**
+  - [ ] `SYS_YIELD` (`0x0001`): Relinquish remaining time quantum.
+  - [ ] `SYS_EXIT` (`0x0002`): Mark task as `STATE_ZOMBIE` and switch away.
+  - [ ] `SYS_SLEEP` (`0x0004`): Place calling task on a timer wait-queue.
+- [ ] **Synchronous Direct Register IPC**
+  - [ ] `SYS_IPC_CALL` (`0x0005`): Transfer `r3`–`r5` into receiver PCB and block caller.
+  - [ ] `SYS_IPC_REPLY_WAIT` (`0x0006`): Deliver reply and block server awaiting next request.
+- [ ] **Partition Memory Growth**
+  - [ ] `SYS_BRK` (`0x000A`): Validate requested ceiling against stack pointer and adjust `PCB_HEAP_TOP`.
+- [ ] **Cross-Address-Space Transfer**
+  - [ ] `SYS_VM_COPY` (`0x000C`): Validate pointers against caller/target partitions and copy $N$ words.
 
-## Phase 6: Advanced Toolchain
+---
 
-*Optimisations for the linker and binary formats.*
+## Phase 4: Toolchain & Binary Format Upgrades
 
-- [ ] **LEAF v2 Binary Format**
-  - [ ] `.BSS` segments (dynamic zero-allocation to shrink file sizes)
-  - [ ] `.symtable` for stack traces and debugging inside the VM
-- [ ] **Linker Upgrades**
-  - [ ] Dead code elimination (stripping unreferenced subroutines)
-- [ ] **[NEW] Emulator Accuracy**
-  - [ ] Cycle-accurate emulation mode (counting theoretical clock cycles instead of arbitrary Kotlin thread delays)
+*Updating the compiler and standard library so user programs compile to zero-origin logical addresses.*
+
+- [ ] **LEAF v2 Binary Format (`compiler/src/linking/Header.kt`)**
+  - [ ] Implement formal 8-word header: `MAGIC (0x1E00)`, `VERSION (2)`, `ENTRY`, `CODESZ`, `DATASZ`, `BSS_SZ`, `STKSZ`, `FLAGS`.
+  - [ ] Support `.BSS` dynamic zero-filling in the linker (`ObjectExcreter.kt`).
+- [ ] **Zero-Origin Linking (`Linker.kt`)**
+  - [ ] Update linker default base address from `0x3000` to `0x0000` for userland binaries.
+- [ ] **OS Client Library (`program files/lib/sys.lx`)**
+  - [ ] Write assembly wrappers for all syscalls (`sys_yield`, `sys_exit`, `sys_sleep`, `sys_ipc_call`, `sys_sbrk`, `sys_vm_copy`).
+- [ ] **Dynamic Heap Upgrades (`program files/lib/alloc.lx`)**
+  - [ ] Hook `alloc()` into `sys_sbrk` so the heap dynamically expands when out of blocks.
+
+---
+
+## Phase 5: Storage & Filesystem Server (`fs_srv.lx`)
+
+*Moving disk control and file structures into an isolated userland service.*
+
+- [ ] **RAMDisk Boot Image Window (`0x2E00`–`0x2FFF`)**
+  - [ ] Embed pre-compiled `fs_srv.bin` directly into kernel image space.
+  - [ ] On cold boot, kernel unpacks `fs_srv` into User Partition `0x3000` and dispatches `PID 1`.
+- [ ] **Filesystem Service Implementation (`fs_srv.lx`)**
+  - [ ] Mount physical Block Storage DMA drive (`0xFF80`).
+  - [ ] Verify Superblock (`0x5046` / "PF").
+  - [ ] Implement server loop using `SYS_IPC_REPLY_WAIT`.
+  - [ ] Inode resolution, directory entry traversal, and sector bitmap allocation.
+  - [ ] Use `SYS_VM_COPY` to stream file sectors directly into client memory buffers.
+- [ ] **VFS Client Library (`program files/lib/fs.lx`)**
+  - [ ] Write client wrappers: `fopen`, `fclose`, `fread`, `fwrite`, `fseek`.
+- [ ] **Stdio Stream Redirection (`program files/lib/io.lx`)**
+  - [ ] Rewire `prints` and `readln` to write to File Descriptor 1 (`stdout`) and read from File Descriptor 0 (`stdin`) via IPC.
+
+---
+
+## Phase 6: The Userland Shell (`psh.lx`)
+
+*The final milestone: an interactive operator environment.*
+
+- [ ] **Interactive REPL**
+  - [ ] Read lines from `stdin` via IPC.
+  - [ ] Tokenize single-space, comma-free command strings.
+- [ ] **Built-in Command Suite**
+  - [ ] `help`: Print supported commands.
+  - [ ] `cd` & `pwd`: Manage working directory inode.
+  - [ ] `ls`: Enumerate directory contents via `fs_srv`.
+  - [ ] `cat`: Stream file contents to `stdout`.
+  - [ ] `ps`: Query microkernel task list.
+  - [ ] `kill`: Terminate a process via `SYS_KILL`.
+  - [ ] `mem`: Display physical partition utilization.
+  - [ ] `clear`: Reset terminal display.
+- [ ] **Program Spawner**
+  - [ ] Read target `.bin` header, allocate partition via `SYS_SPAWN`, stream segments, and set up `argc`/`argv` stack.
+  - [ ] Synchronous wait via `SYS_WAITPID` (or background execution with `&`).
+  - [ ] Stream redirection support (`>` and `<`).
+```

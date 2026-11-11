@@ -34,7 +34,14 @@
 - [[Loomy Executable Arbitrary Format (LEAF)]]
 
 
-## 5. Operating System (Kernel)
+## 5. Operating System (Microkernel)
 
 - [[Context Switching]]
 - [[Interrupt Handling]]
+- [[Context Switching]]
+- [[Interrupt Handling]]
+- [[Microkernel Core Specification]]
+- [[Virtual Memory & Process Isolation Specification]]
+- [[Microkernel File System Server Protocol]]
+- [[Userland Interactive Shell Specification]]
+- [[System Bootstrapping & Init Flow]]
