@@ -24,7 +24,7 @@ Reserved for physical trap entries and hardware interrupt jumps and scratch regi
 Accessible only to **ring 0**. Contains microkernel subroutines, the process control block table, timer wait queues, and kernel mode stack.
 
 ### Boot Image Window / RAMDisk (`0x2E00` – `0x2FFF`| 512 words)
-A pre-loaded boot window storing the initial `fs_srv.bin` LEAF binary. This resolves the microkernel chicken-and-egg problem by allowing the kernel to spawn the filesystem server without touching the physical disk controller >///<
+A preloaded boot window storing the initial `fs_srv.bin` LEAF binary. This resolves the microkernel chicken-and-egg problem by allowing the kernel to spawn the filesystem server without touching the physical disk controller >///<
 
 ### 4. User Partition Space (`0x3000` – `0xFDFF`, 52,736 words)
  Dynamically partitioned by the kernel into private **Base & Bounds partitions** for unprivileged processes (`psh`, games, utilities). Programs running here believe they own memory starting at logical `0x0000`.

@@ -24,13 +24,13 @@ _Before writing assembly in `kernel.lx`, the emulator must provide the hardware 
     `Physical Address = Logical Address + base`.
   - [ ] Add bounds assertion: if `Physical Address >= bound` and `!isKernelMode`, abort writeback and trigger Vector 
     `0x0003` (`VEC_SEGV`).
-- [ ] **Memory-Mapped CPU Control Registers (`CpuControlRegisters.kt`)**
-  - [ ] Create a device mapped to `0xFFE0`–`0xFFE3`:
+- [x] **Memory-Mapped CPU Control Registers (`CpuControlRegisters.kt`)**
+  - [x] Create a device mapped to `0xFFE0`–`0xFFE3`:
     - `0xFFE0`: `CPU_EPC`   (Read/overwrite exception program counter).
     - `0xFFE1`: `CPU_PBR`   (Set memory base).
     - `0xFFE2`: `CPU_PLR`   (Set memory bound).
     - `0xFFE3`: `CPU_FLAGS` (Bit 0: Enable MMIO capability for task).
-  - [ ] Attach `CpuControlRegisters` to `MemoryBus.kt`.
+  - [x] Attach `CpuControlRegisters` to `MemoryBus.kt`.
 - [ ] **Hardware Timer Tick (`ProgrammableIntervalTimer.kt`)**
   - [ ] Update PIT so that reaching zero triggers a hardware interrupt on Vector `0x0008` (`IRQ_TIMER`), rather than requiring software polling.
 - [ ] **Hardware Atomicity Contract (`Cpu.kt`)**
