@@ -43,3 +43,4 @@
 - [[Microkernel File System Server Protocol]]
 - [[Userland Interactive Shell Specification]]
 - [[System Bootstrapping & Init Flow]]
+- [[Ideas]]
