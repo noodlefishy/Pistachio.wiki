@@ -31,11 +31,11 @@ _Before writing assembly in `kernel.lx`, the emulator must provide the hardware 
     - `0xFFE2`: `CPU_PLR`   (Set memory bound).
     - `0xFFE3`: `CPU_FLAGS` (Bit 0: Enable MMIO capability for task).
   - [x] Attach `CpuControlRegisters` to `MemoryBus.kt`.
-- [ ] **Hardware Timer Tick (`ProgrammableIntervalTimer.kt`)**
-  - [ ] Update PIT so that reaching zero triggers a hardware interrupt on Vector `0x0008` (`IRQ_TIMER`), rather than requiring software polling.
-- [ ] **Hardware Atomicity Contract (`Cpu.kt`)**
-  - [ ] Automatically mask external hardware interrupts whenever `isKernelMode == true`.
-  - [ ] On `jalr r0 r0 15` (`VEC_RTI`), restore `pc = epc`, drop `isKernelMode = false`, and unmask interrupts.
+- [x] **Hardware Timer Tick (`ProgrammableIntervalTimer.kt`)**
+  - [x] Update PIT so that reaching zero triggers a hardware interrupt on Vector `0x0008` (`IRQ_TIMER`), rather than requiring software polling.
+- [x] **Hardware Atomicity Contract (`Cpu.kt`)**
+  - [x] Automatically mask external hardware interrupts whenever `isKernelMode == true`.
+  - [x] On `jalr r0 r0 15` (`VEC_RTI`), restore `pc = epc`, drop `isKernelMode = false`, and unmask interrupts.
 
 ---
 
