@@ -22,7 +22,8 @@ _Before writing assembly in `kernel.lx`, the emulator must provide the hardware 
   - [x] Add `var base: UShort = 0u` and `var bound: UShort = 0u` to `Cpu.kt`.
   - [x] Add dynamic runtime address translation in instruction fetch and memory read/write:
     `Physical Address = Logical Address + base`.
-  - [ ] Add bounds assertion: if `Physical Address >= bound` and `!isKernelMode`, abort writeback and trigger Vector `0x0003` (`VEC_SEGV`).
+  - [ ] Add bounds assertion: if `Physical Address >= bound` and `!isKernelMode`, abort writeback and trigger Vector 
+    `0x0003` (`VEC_SEGV`).
 - [ ] **Memory-Mapped CPU Control Registers (`CpuControlRegisters.kt`)**
   - [ ] Create a device mapped to `0xFFE0`–`0xFFE3`:
     - `0xFFE0`: `CPU_EPC`   (Read/overwrite exception program counter).
