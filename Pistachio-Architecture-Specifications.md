@@ -43,7 +43,7 @@ When the cpu executes in user mode (ring 1), every instruction fetch, load (`lw`
 $$
 \text{Physical Address} = \text{Logical Address} + \text{Partition Base} 
 $$
-If $\text{Physical Address} \ge \text{Partition Base}$ or attempts to access kernel space, the instruction aborts and the cpu traps `0x0003` (`VEC_SEGV`)
+If $\text{Physical Address} \ge \text{Partition Limit (plr)}$ or attempts to access kernel space, the instruction aborts and the cpu traps `0x0003` (`VEC_SEGV`)
 
 
 ## Instruction Word Formats

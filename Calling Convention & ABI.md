@@ -29,13 +29,13 @@ Every register has a specific job during subroutine calls.
 The Stack Pointer (`r6`) must always point to a valid user-declared stack in memory via LEAF formats. Keep in mind that
 in strict conformance with the Lx compiler macros, the stack is always **ascending** (Grows **upwards**):
 
-- **Pushing (`push rA`):** Stores `rA` at the current stack pointer,, then increments `r6`:
+- **Pushing (`push rA`):** Stores `rA` at the current stack pointer, then increments `r6`:
   ```assembly
   sw r1 [r6 + #0]
   addi r6 r6 #1
   ```
 
-- **Popping (`pop rA`):** Decrements `r6`, then rreads the value from memory:
+- **Popping (`pop rA`):** Decrements `r6`, then reads the value from memory:
   ```assembly
   addi r6 r6 #-1
   lw r1 [r6 + #0]
@@ -59,7 +59,7 @@ call math_multiply  // Jumps to target and saves return address in r7!
 
 ## Writing a Subroutine
 
-Assume your arguments are in `r1`, `r2`, and `r3`. If you need to use `r4`,`r5` or even `r6` & `r7, remember the
+Assume your arguments are in `r1`, `r2`, and `r3`. If you need to use `r4`,`r5` or even `r6` & `r7`, remember the
 **Callee-Saved** convention!! You must back them up in exact reverse order first!!
 
 ```assembly

@@ -38,8 +38,6 @@
 
 - [[Context Switching]]
 - [[Interrupt Handling]]
-- [[Context Switching]]
-- [[Interrupt Handling]]
 - [[Microkernel Core Specification]]
 - [[Virtual Memory & Process Isolation Specification]]
 - [[Microkernel File System Server Protocol]]

@@ -24,7 +24,7 @@ operating system.
 | `0xFF82` | `DISK_CUNT` | Read/Write  | **Sector Count:** Number of contiguous sectors to transfer.      |
 | `0xFF83` | `DISK_CMD`  | Write-Only  | **Command Trigger:** `1` = Read to RAM, `2` = Write to Disk.     |
 | `0xFF84` | `DISK_STUS` | Read-Only   | **Status Flags:** Bit 0: Busy, Bit 1: Error, Bit 2: Complete.    |
-| `0xFF85` | `DISK_SCZE` | Read-Only   | **Sector S<br/>ize Constant:** Returns `256` words.                   |
+| `0xFF85` | `DISK_SCZE` | Read-Only   | **Sector Size Constant:** Returns `256` words.                   |
 
 ---
 

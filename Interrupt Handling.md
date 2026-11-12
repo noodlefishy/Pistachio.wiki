@@ -26,7 +26,7 @@ When a trap or interrupt occurs, the cpu automatically:
 User land tasks request microkernel services using the `syscall` macro:
 
 ```assembly
-movi r1 0x0005  // SYS_IPA_CALL service ID
+movi r1 0x0005  // SYS_IPC_CALL service ID
 movi r2 #2      // Target PID 2 (fs_srv)
 syscall #2      // Expands to jalr r0 r0 #2
 ```
