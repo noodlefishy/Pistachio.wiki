@@ -178,7 +178,7 @@ A specialised run mode that loads the microkernel into Vector/Supervisor memory 
 into User Partition Space (`pbr = 0x3000`, logical `pc = 0x0000`), and boots the cpu in Ring 0.
 
 ```bash
-./lx -os kernel.lx main.lx
+./lx -os -k "program files/kernel/" main.lx -l "program files/lib"
 ```
 
 ---
