@@ -42,7 +42,7 @@ a resident ramdisk within Supervisor memory (`0x2E00`–`0x2FFF`, 512 words):
     - Zeroes all 16-word slots in `pcbTable`.
 3. **Spawning the Root Server (`pid 1: fsSrv`):**
     - Verifies `bootMagic == 0xB0F0` at `0x2E00`.
-    - Allocates the initial user partition (`pBase = 0x3000`, `pLimit = 0x2000`) for `pid 1`.
+    - Allocates the initial user partition (`pbr = 0x3000`, `plr = 0x2000`) for `pid 1`.
     - Copies `fsSrvPayload` into physical `0x3000` (logical `0x0000`).
     - Sets `pTopHeap = 0x0800` (logical) and initial ascending stack pointer `r6 = 0x0880` (logical).
     - Grants `ablDevStorage` in `pState` and marks `pid 1` as `stReady`.
@@ -54,5 +54,5 @@ a resident ramdisk within Supervisor memory (`0x2E00`–`0x2FFF`, 512 words):
 5. **Mounting Storage & Launching the Shell:**
     - `fsSrv` mounts the dma block storage peripheral (`0xFF80`).
     - Reads sector `1` (Superblock) and verifies the `0x5046` filesystem signature.
-    - Loads `/bin/psh.bin` from disk and invokes `sysSpawn` (`0x03`) to instantiate `pid 2` (`psh`).
+    - Loads `/bin/psh.ln` from disk and invokes `sysSpawn` (`0x03`) to instantiate `pid 2` (`psh`).
     - `psh` prints the interactive prompt (`pish> `) to `stdout` and awaits user input.

@@ -1,56 +1,67 @@
-The **Pistachio Virtual Machine** is a custom 16-bit Reduced Instruction Set Computer (RISC) architecture heavily
+The **Pistachio Virtual Machine** is a custom 16-bit Reduced Instruction Set Computer (`risc`) architecture heavily
 inspired by the educational RiSC-16 by Bruce Jacob. It is designed to be minimalistic yet fully functional, even capable
-of running a kernel!!
+of running a microkernel!!
 
 ---
 
-## Core CPU Specifications
+## Core Architecture Specifications
 
 - **Word Size:** 16 bits. All registers, instructions, and data paths are exactly 16 bits wide.
 - **Address Space:** 16-bit **word-addressed**.  
-  _(Note: Unlike modern x86/ARM processors which are byte-addressed, address `0x0001` in Pistachio refers to the second 16-bit word in memory, not the second byte!!)._
+  _(Note: Unlike modern byte-addressed processors, address `0x0001` in Pistachio refers to the second 16-bit word in
+  memory, not the second byte!!)._
 - **Execution Rings:** There are two hardware privilege levels:
-	- **Ring 0 (Kernel Mode):** Full access, zero restriction access to all $2^{16}$ physical memory words and MMIO registers
-	- **Ring 1 (User Mode):** Isolated via hardware **base and bounds** translation
-- **Execution Model:** Fetch-Decode-Execute-Memory-Writeback cycle with hardware traps
+    - **Ring 0 (Kernel Mode):** Full, unrestricted access to all $2^{16}$ physical memory words and mmio registers.
+    - **Ring 1 (User Mode):** Isolated via hardware **base and limit** (`pbr` / `plr`) translation.
+- **Execution Model:** Fetch-Decode-Execute-Memory-Writeback cycle with hardware traps.
 
 ---
 
 ## The Register File
 
-The Pistachio CPU contains **8 General Purpose Registers**, alongside two hidden hardware registers used for control
-flow.
+The Pistachio cpu contains **8 General Purpose Registers**, alongside four internal system registers used for control
+flow and memory isolation.
 
-| Register            | Name            | Hardware Behavior                                                                           |
+| Register            | Name            | Hardware Behaviour                                                                          |
 |:--------------------|:----------------|:--------------------------------------------------------------------------------------------|
-| **`r0`**            | Zero Register   | **Hardwired to 0** - any read returns `0x0000`. Writes are silently ignored by the CPU.     |
+| **`r0`**            | Zero Register   | **Hardwired to 0** - any read returns `0x0000`. Writes are silently ignored by the cpu.     |
 | **`r1`** - **`r7`** | General Purpose | Standard read/write registers. (See [[Calling Convention & ABI]] for software usage rules). |
 
 ### Internal / Hidden Registers
 
-- **`pc` (Program Counter):** A 16-bit register holding the memory address of the next instruction to fetch.
-- **`epc` (Exception Program Counter):** A 16-bit register that stores the `pc` when a software trap or hardware interrupt occurs, allowing the kernel to resume execution later.
-- **`pbr` (Partition Base Register):** A 16-bit physical address offset added automatically to all user mode memory access.
-- **`plr` (Partition Limit Register):** A 16-bit physical ceiling. If an unprivileged instruction accesses an address $\ge \text{plr}$, the cpu shall abort writeback and trigger a segmentation fault :C.
-
+- **`pc` (Program Counter):** A 16-bit register holding the memory address of the next instruction to fetch (physical in
+  Ring 0; logical offset from `pbr` in Ring 1).
+- **`epc` (Exception Program Counter):** A 16-bit register that stores the `pc` when a software trap or hardware
+  interrupt occurs, allowing the kernel to resume execution later.
+- **`pbr` (Partition Base Register):** A 16-bit physical address offset added automatically to valid Ring 1 memory
+  accesses.
+- **`plr` (Partition Limit Register):** A 16-bit logical upper limit (partition size). If an unprivileged instruction
+  accesses a logical address $\ge \text{plr}$ (outside authorised mmio), the cpu aborts writeback and triggers `vSegv`
+  (`0x03`) :C.
 
 ---
 
+## Hardware Base & Limit Translation (Ring 1)
 
-## Hardware Base & Bounds Translation (Ring 1)
-When the cpu executes in user mode (ring 1), every instruction fetch, load (`lw`), and store (`sw`) is translated in hardware.
+When the cpu executes in User Mode (**Ring 1**), every instruction fetch, load (`lw`), and store (`sw`) follows three
+rules:
 
-$$
-\text{Physical Address} = \text{Logical Address} + \text{Partition Base} 
-$$
-If $\text{Physical Address} \ge \text{Partition Limit (plr)}$ or attempts to access kernel space, the instruction aborts and the cpu traps `0x0003` (`VEC_SEGV`)
+1. **Authorised mmio Bypass:** If a load or store targets `0xFE00`–`0xFFFF` and the active thread holds the matching
+   `ablDev*` capability bit in `pState`, hardware bypasses `pbr`/`plr` translation and routes directly to the mmio bus.
+   Unauthorised mmio access traps to `vSegv` (`0x03`).
+2. **Logical Limit Check:** Otherwise, the hardware checks $0 \le \text{Logical Address} < \text{plr}$. If
+   $\text{Logical Address} \ge \text{plr}$, execution aborts and traps to `vSegv` (`0x03`).
+3. **Physical Translation:** Valid accesses translate via:
+   $$\text{Physical Address} = \text{Logical Address} + \text{pbr}$$
 
+---
 
 ## Instruction Word Formats
 
-Every instruction in the Pistachio ISA is exactly one word (16 bits) long. The bits are divided into three strictly enforced layout formats: **RRR**, **RRI**, and **RI**.
+Every instruction in the Pistachio instruction set is exactly one word (16 bits) long, divided into three strictly
+enforced layout formats: **rrr**, **rri**, and **ri**.
 
-### A. RRR-Type (Register-Register-Register)
+### A. rrr-Type (Register-Register-Register)
 
 Used for arithmetic and logic operations (`add`, `nand`).
 
@@ -65,7 +76,7 @@ Used for arithmetic and logic operations (`add`, `nand`).
 [ Opcode ]|[ Reg A  ]|[ Reg B ]|[  unused  ]|[ Reg C ]
 ```
 
-### B. RRI-Type (Register-Register-Immediate)
+### B. rri-Type (Register-Register-Immediate)
 
 Used for constant arithmetic, memory access, and branching (`addi`, `lw`, `sw`, `beq`, `jalr`).
 
@@ -79,10 +90,10 @@ Used for constant arithmetic, memory access, and branching (`addi`, `lw`, `sw`, 
 [ Opcode ]|[ Reg A  ]|[ Reg B ]|[  Signed Imm (7)  ]
 ```
 
-> **Hardware Note:** The 7-bit immediate is **signed**. The CPU's ALU automatically **sign-extends** this value to 16
-> bits (ranging from `-64` to `63`) before using it in calculations.
+> **Hardware Note:** The 7-bit immediate is **signed**. The alu automatically **sign-extends** this value to 16 bits
+> (ranging from `-64` to `63`) before using it in calculations.
 
-### C. RI-Type (Register-Immediate)
+### C. ri-Type (Register-Immediate)
 
 Used specifically for loading constants into the upper 10 bits of a register (`lui`).
 
@@ -99,17 +110,19 @@ Used specifically for loading constants into the upper 10 bits of a register (`l
 
 ---
 
-## CPU Execution & Traps
+## Cpu Execution & Traps
 
-During normal execution, the CPU fetches the instruction from the address in `pc`, increments `pc` by 1, decodes, and
-executes. A **Trap Mechanism** is triggered if the immediate in a `jalr` instruction is **non-zero**.
+During normal execution, the cpu fetches the instruction from the address in `pc` (translated by `pbr` in Ring 1),
+increments `pc` by 1, decodes, and executes. A **Trap Mechanism** is triggered if the immediate in a `jalr` instruction
+is **non-zero**.
 
-- **Halt (`jalr r0, r0, 1`)**:
-	- A trap with immediate `1` stops the cpu and prints register states.
-- **Return from Interrupt (`jalr r0, r0, 15`)**:
-	- Immediate `15` is the hardware `RTI` trigger. It restores `pc = epc` and drops privileges back to user mode and re-enabled hardware interrupts
-- **Standard Traps (`jalr r0, r0, X`)**:
-    1. Switch CPU from user mode to kernel mode.
-    2. Save current `pc` to the `epc` register.
-    3. Read target address at `TRAP ID` from the vector table.
-    4. Set `pc` to that address to jump into the OS Trap Handler!!
+- **Halt (`jalr r0, r0, #1`)**:
+    - Trap `1` (`vPanic`) stops the cpu and prints register states.
+- **Return from Interrupt (`jalr r0, r0, #15`)**:
+    - Immediate `15` is the hardware `vRti` trigger. It restores `pc = epc`, drops privileges back to Ring 1, and
+      re-enables hardware interrupts.
+- **Standard Traps (`jalr r0, r0, #X`)**:
+    1. Switch cpu from Ring 1 to Ring 0 and mask external interrupts.
+    2. Save current `pc` into `epc`.
+    3. Read target address at vector `X` from Vector Space (`0x0000`–`0x003F`).
+    4. Set `pc` to that address to jump into the kernel handler!!

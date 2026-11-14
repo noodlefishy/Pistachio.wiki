@@ -70,15 +70,14 @@ When a command token does not match an internal built-in, `psh` executes the fol
    Inspects `/bin/<command>.ln`. If not found, checks `<command>.ln` relative to `cwdInode`.
 2. **Leaf v2 Validation:**  
    Reads the first 7 words of the file via `fsRead`. Asserts:
-   $$\text{leafMagic} == \texttt{0x1E00}, \quad \text{leafVersion} == \texttt{0x0002}$$
+   $$\text{lfMagic} == \texttt{0x1E00}, \quad \text{lfVersion} == \texttt{0x0002}$$
 3. **Memory Sizing:**  
    Computes the required partition limit (`pLimit`):
-   $$\text{partitionSize} = \text{leafImageSz} + \text{leafBssSz} + \text{leafStkSz} + 128$$
+   $$\text{partitionSize} = \text{lfImageSz} + \text{lfBssSz} + \text{lfStkSz} + 128$$
 4. **Thread Instantiation:**  
-   Invokes `sysSpawn` (`0x03`) with `r2 = leafEntry`, `r3 = initialSp`, and `r4 = partitionSize`, receiving `childPid`.
+   Invokes `sysSpawn` (`0x03`) with `r2 = lfEntry`, `r3 = initialSp`, and `r4 = partitionSize`, receiving `childPid`.
 5. **Payload Transfer:**  
-   Streams the loaded image words from disk into the child partition using `sysVmCopy` (`0x0C`) and zero-fills
-   `leafBssSz`
+   Streams the loaded image words from disk into the child partition using `sysVmCopy` (`0x0C`) and zero-fills `lfBssSz`
    words above the image.
 6. **Stack Setup:**  
    Populates `argc` and `argv` on the child's ascending stack frame starting above `pTopHeap + 128`.

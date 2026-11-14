@@ -1,15 +1,14 @@
 [<- Back to MMIO & Devices](https://github.com/noodlefishy/Pistachio/wiki/MMIO-&-Devices)
 
-# Programmable Interrupt Controller (PIC) Specification
+# Programmable Interrupt Controller (`pic`) Specification
 
-> **Roadmap Status: Planned (Phase 4)** ⚠️ !!!
-> This specification outlines the interrupt controller designed to arbitrate real-time hardware IRQ lines and trigger
-> CPU hardware traps.
+The **Programmable Interrupt Controller** arbitrates prioritised hardware interrupt lines (`irq 0`–`7`) and dispatches
+asynchronous cpu traps into the microkernel Vector Table.
 
 ## Overview
 
 * **Device Name:** `Programmable Interrupt Controller`
-* **Device ID:** `5`
+* **Device id:** `5`
 * **Memory Address Range:** `0xFF20` – `0xFF23` (4 words)
 
 ---
@@ -18,52 +17,53 @@
 
 | Address  | Name        | Access Type | Description                                                       |
 |:---------|:------------|:------------|:------------------------------------------------------------------|
-| `0xFF20` | `PIC_MASK`  | Read/Write  | **IRQ Mask:** Bitmask to disable/enable individual IRQ lines.     |
-| `0xFF21` | `PIC_PEND`  | Read-Only   | **Pending IRQs:** Bitfield of active hardware interrupt lines.    |
-| `0xFF22` | `PIC_EOI`   | Write-Only  | **End of Interrupt:** Acknowledges and clears an active IRQ line. |
-| `0xFF23` | `PIC_VBASE` | Read/Write  | **Vector Base:** Starting offset in CPU Vector Table (`0x0000`).  |
+| `0xFF20` | `PIC_MASK`  | Read/Write  | **Interrupt Mask:** Bitmask to enable/disable individual lines.   |
+| `0xFF21` | `PIC_PEND`  | Read-Only   | **Pending Lines:** Bitfield of active hardware interrupt lines.   |
+| `0xFF22` | `PIC_EOI`   | Write-Only  | **End of Interrupt:** Acknowledges and clears an active line.     |
+| `0xFF23` | `PIC_VBASE` | Read/Write  | **Vector Base:** Starting offset in Vector Space (`0x0008`).      |
 
 ---
 
-## Hardware IRQ Line Assignments
+## Hardware Interrupt Line Assignments
 
-The PIC supports up to 8 prioritised hardware interrupt lines:
+The controller supports up to 8 prioritised hardware interrupt lines:
 
-| IRQ Line        | Source Device                     | Description                                  |
-|:----------------|:----------------------------------|:---------------------------------------------|
-| **`IRQ 0`**     | Programmable Interval Timer (PIT) | Preemptive OS clock tick (Highest Priority). |
-| **`IRQ 1`**     | Terminal Console                  | Key pressed on host keyboard.                |
-| **`IRQ 2`**     | Pixastachio Display               | Vertical Blanking (VSYNC frame ready).       |
-| **`IRQ 3`**     | Block Storage Drive               | DMA sector transfer completed.               |
-| **`IRQ 4`–`7`** | *Reserved*                        | Available for expansion peripherals.         |
+| Line      | Source Device                     | Vector | Description                                  |
+|:----------|:----------------------------------|:------:|:---------------------------------------------|
+| **`0`**   | Programmable Interval Timer (pit) | `0x08` | Preemptive os clock tick (`irqTimer`).       |
+| **`1`**   | Terminal Console                  | `0x09` | Key pressed on host keyboard (`irqCons`).    |
+| **`2`**   | Pixastachio Display               | `0x0A` | Vertical blanking frame ready (`irqDisp`).   |
+| **`3`**   | Block Storage Drive               | `0x0B` | Dma sector transfer completed (`irqDma`).    |
+| **`4`**   | Hardware Socket Controller        | `0x0C` | Network packet received (`irqNet`).          |
+| **`5`–`7`** | *Reserved*                      | `0x0D`–`0x0F` | Available for expansion peripherals.   |
 
 ---
 
 ## Interrupt Dispatch Lifecycle
 
-1. A peripheral pulls an IRQ line HIGH.
-2. The PIC checks `PIC_MASK`. If unmasked, it sets the bit in `PIC_PEND`.
-3. The PIC asserts the CPU's internal hardware trap line:
-    * CPU copies current `pc` to `epc`.
-    * CPU elevates privilege level (`isKernelMode = true`).
-    * CPU vectors to address in RAM: $\text{Target} = \text{PIC\_VBASE} + \text{IRQ Number}$.
-4. The OS Kernel handles the interrupt and writes the IRQ number to `PIC_EOI` (`0xFF22`) to acknowledge.
-5. The Kernel executes `jalr r0, r0, 15` (RTI) to resume the userland program.
+1. A peripheral pulls its interrupt line high.
+2. The controller checks `PIC_MASK`. If unmasked, it sets the bit in `PIC_PEND`.
+3. On the next cpu tick (if interrupts are unmasked), the controller asserts the trap:
+   * Copies current `pc` to `epc`.
+   * Elevates privilege level (`isKernelMode = true`) and clears bit 0 of `cpuFlags`.
+   * Vectors to address: $\text{Target} = \text{PIC\_VBASE} + \text{Line Number}$.
+4. The kernel handler services the interrupt and writes the line number to `PIC_EOI` (`0xFF22`) to acknowledge.
+5. The kernel executes `jalr r0 r0 #15` (`vRti`) to resume the userland thread.
 
 ---
 
 ## Ink Assembly Example: Acknowledging an Interrupt
 
 ```assembly
-// Kernel IRQ handler for Timer (IRQ 0)
+// Kernel handler for Timer (irq 0 / irqTimer)
 kernel_irq0_handler:
-    // 1. Process OS scheduler tick
-    // ...
+	// 1. Process scheduler tick
+	// ...
 
-    // 2. Acknowledge IRQ 0 by writing to End-Of-Interrupt register
-    movi r2 0xFF22          // PIC_EOI
-    sw   r0 [r2 + #0]       // Write 0 to clear IRQ 0
+	// 2. Acknowledge irq 0 by writing 0 to End-Of-Interrupt register
+	movi r2 0xFF22 // PIC_EOI
+	sw r0 [r2 + #0] // Write 0 to clear irq 0
 
-    // 3. Return from interrupt (drops privileges back to User Mode)
-    jalr r0 r0 #15          // Syscall 15 (RTI)
+	// 3. Return from interrupt (drops privileges back to Ring 1)
+	jalr r0 r0 #15 // vRti
 ```

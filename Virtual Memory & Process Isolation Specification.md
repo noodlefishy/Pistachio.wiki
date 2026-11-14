@@ -1,5 +1,6 @@
 This documents how userland tasks are isolated in memory and managed across dynamic partitions using hardware base and
-limit translation
+limit translation. It covers partition boundaries, mmio bypass rules, the ascending stack contract, heap expansion,
+cross-space copies, and the binary layout.
 
 ## The Base & Limit Protection Model
 
@@ -13,15 +14,17 @@ $$0 \le \text{Logical Address} < \text{pLimit}$$
 
 When the cpu executes in **Ring 1**:
 
-1. **Limit Enforcement:** Before accessing memory, the logical address must satisfy:
+1. **Authorised mmio Bypass:** If a data load (`lw`) or store (`sw`) targets an mmio register in `0xFE00`–`0xFFFF` and
+   the active thread holds the matching `ablDev*` capability bit in `pState`, hardware bypasses `pbr`/`plr` translation
+   and routes directly to the mmio bus. Unauthorised mmio access immediately traps to `vSegv` (`0x03`).
+2. **Limit Enforcement:** For all non-authorised memory accesses and instruction fetches, the logical address must
+   satisfy:
    $$0 \le \text{Logical Address} < \text{pLimit}$$
-2. **Dynamic Translation:** Valid instruction fetches, loads (`lw`), stores (`sw`), and user-initiated dma offsets are
+3. **Dynamic Translation:** Valid instruction fetches, loads (`lw`), stores (`sw`), and user-initiated dma offsets are
    translated in hardware:
    $$\text{Physical Address} = \text{Logical Address} + \text{pBase}$$
-3. **Fault & mmio Abort:** Any operation where $\text{Logical Address} \ge \text{pLimit}$, or any unprivileged attempt
-   to access mmio or Ring 0 memory without capability authorisation in `pState`, immediately halts writeback and traps
-   to
-   `vSegv` (`0x03`).
+4. **Fault Abort:** Any operation where $\text{Logical Address} \ge \text{pLimit}$ (outside authorised mmio) or any
+   unprivileged attempt to access Ring 0 memory immediately halts writeback and traps to `vSegv` (`0x03`).
 
 ---
 
@@ -33,7 +36,7 @@ ordered from lowest to highest logical offset:
 | Segment             | Logical Address Range    | Growth Direction | Description                                            |
 |---------------------|--------------------------|------------------|--------------------------------------------------------|
 | **Loaded Image**    | `0x0000` – `lfImageSz`   | Fixed            | Executable machine code mixed with data                |
-| **Trailing BSS**    | `lfImageSz` – `bssEnd`   | Fixed            | Optional zero-filled `bss` segment                     |
+| **Trailing bss**    | `lfImageSz` – `bssEnd`   | Fixed            | Optional zero-filled `bss` segment                     |
 | **User Heap**       | `bssEnd` – `pTopHeap`    | Upward           | Dynamic heap expanded toward the stack via `sysBrk`    |
 | **Unallocated Gap** | `pTopHeap` – `stackBase` | —                | Free buffer separating dynamic heap from user stack    |
 | **User Stack**      | `stackBase` – `pLimit`   | Upward           | Ascending stack tracked by `r6` (`sp`) toward `pLimit` |
@@ -85,19 +88,19 @@ bulk data streaming uses `sysVmCopy` (`0x0C`):
 
 ## Executable Binary Format (Leaf v2)
 
-Executable files and resident boot modules use the **Loomy Executable Arbitrary Format version 2**:
+Executable files (`.ln`) and resident boot modules use the **Loomy Executable Arbitrary Format version 2**:
 
 | Offset | Symbol      |  Size  | Semantic Meaning                                                     |
 |:------:|-------------|:------:|----------------------------------------------------------------------|
 | `0x00` | `lfMagic`   | 1 word | Magic identifier: `0x1E00` ("lx")                                    |
 | `0x01` | `lfVersion` | 1 word | Format revision: `0x0002`                                            |
 | `0x02` | `lfEntry`   | 1 word | Logical entry point offset (relative to `pBase`, typically `0x0000`) |
-| `0x03` | `lfImageSz` | 1 word | Total payload words to load from a file (data & code)                |
+| `0x03` | `lfImageSz` | 1 word | Total payload words to load from a file (mixed code and data)        |
 | `0x04` | `lfBssSz`   | 1 word | Uninitialised zero-fill `bss` segment size in words                  |
 | `0x05` | `lfStkSz`   | 1 word | Initial stack reservation in words                                   |
 | `0x06` | `lfFlags`   | 1 word | Requested ability bitmask (`ablSys*`, `ablDev*`)                     |
 
-> **Capability Enforcement:** On launch, the kernel intersects `leafFlags` with the on-disk inode's granted ability mask
+> **Capability Enforcement:** On launch, the kernel intersects `lfFlags` with the on-disk inode's granted ability mask
 > (`inAbl`) before writing flags into `pState`, preventing untrusted binaries from elevating their own hardware access.
 
 ---
@@ -106,7 +109,7 @@ Executable files and resident boot modules use the **Loomy Executable Arbitrary 
 
 When a thread is spawned via `sysSpawn` (`0x03`), the loader structures the new partition:
 
-1. Program code, initialised data, and zeroed `bss` are placed starting at logical `0x0000`.
+1. Program image and zeroed `bss` are placed starting at logical `0x0000`.
 2. `pTopHeap` is initialised to the first logical word following the `bss` segment.
 3. The ascending user stack area begins at `stackBase = pTopHeap + 128` (providing dynamic heap clearance).
 4. Arguments are laid out starting at `stackBase` in ascending order, with `r6` (`sp`) initialised immediately above the

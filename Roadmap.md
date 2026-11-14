@@ -1,149 +1,155 @@
 # Pistachio OS Development Roadmap !!!
 
-A phased, dependency-ordered engineering roadmap for building **PISTACHIO-μK** from scratch
+A phased, dependency-ordered engineering roadmap for building **PISTACHIO-μK** from scratch.
+
 ---
 
-## Current Status: Clean Slate (`kernel.lx`: `// ????`)
+## Current Status: Phase 1 Complete (`kernel.lx` Boots Ring 1 & Handles `irqTimer` + `vSyscall`)
 
-- Phase 1: Hardware Hooks 
-- Phase 2: Microkernel Core
-- Phase 3: Syscalls & IPC
-- Phase 4: LEAF v2 & Toolchain
-- Phase 5: Storage & fs_srv
-- Phase 6: Userland Shell (psh)
+- Phase 1: Hardware Hooks — **Complete**
+- Phase 2: Microkernel Core — *Next Up*
+- Phase 3: Syscalls & `ipc`
+- Phase 4: Leaf v2 (`.ln`) & Toolchain
+- Phase 5: Storage & `fsSrv`
+- Phase 6: Userland Shell (`psh`)
 
 ---
 
 ## Phase 1: Hardware Hooks & Control Registers (Kotlin)
 
-_Before writing assembly in `kernel.lx`, the emulator must provide the hardware switches the kernel needs to control tasks and memory._
+_Before writing assembly in `kernel.lx`, the emulator must provide the hardware switches the kernel needs to control
+tasks and memory._
 
-- [x] **Base & Limit Hardware Isolation (`Cpu.kt`)**
-  - [x] Add `var base: UShort = 0u` and `var bound: UShort = 0u` to `Cpu.kt`.
+- [x] **Base & Limit Hardware Isolation (`Cpu.kt` & `MemoryBus.kt`)**
+  - [x] Add `var pbr: UShort` and `var plr: UShort` to `Cpu.kt`.
   - [x] Add dynamic runtime address translation in instruction fetch and memory read/write:
-    `Physical Address = Logical Address + base`.
-  - [ ] Add bounds assertion: if `Physical Address >= bound` and `!isKernelMode`, abort writeback and trigger Vector 
-    `0x0003` (`VEC_SEGV`).
-- [x] **Memory-Mapped CPU Control Registers (`CpuControlRegisters.kt`)**
-  - [x] Create a device mapped to `0xFFE0`–`0xFFE3`:
-    - `0xFFE0`: `CPU_EPC`   (Read/overwrite exception program counter).
-    - `0xFFE1`: `CPU_PBR`   (Set memory base).
-    - `0xFFE2`: `CPU_PLR`   (Set memory bound).
-    - `0xFFE3`: `CPU_FLAGS` (Bit 0: Enable MMIO capability for task).
+    `Physical Address = Logical Address + pbr`.
+  - [x] Add bounds assertion: if `Logical Address >= plr` and `!isKernelMode`, abort writeback and trigger Vector
+    `0x03` (`vSegv`).
+  - [ ] Add `ablDev*` mmio bypass check in `MemoryBus.kt` so authorised Ring 1 drivers can reach `0xFE00`–`0xFFFF`.
+- [x] **Memory-Mapped `cpu` Control Registers (`CpuControlRegisters.kt`)**
+  - [x] Create a device mapped to `0xFFE0`–`0xFFE3` (`cpuEpc`, `cpuPbr`, `cpuPlr`, `cpuFlags`).
   - [x] Attach `CpuControlRegisters` to `MemoryBus.kt`.
-- [x] **Hardware Timer Tick (`ProgrammableIntervalTimer.kt`)**
-  - [x] Update PIT so that reaching zero triggers a hardware interrupt on Vector `0x0008` (`IRQ_TIMER`), rather than requiring software polling.
+- [x] **Hardware Timer Tick & Interrupt Controller (`ProgrammableIntervalTimer.kt` &
+  `ProgrammableInterruptController.kt`)**
+  - [x] Wire pit expiration to pulse `irq 0` (`0x08` / `irqTimer`) via the pic.
+  - [x] Verify priority arbitration, masking, and dispatch (`PicTest.kt`).
 - [x] **Hardware Atomicity Contract (`Cpu.kt`)**
-  - [x] Automatically mask external hardware interrupts whenever `isKernelMode == true`.
-  - [x] On `jalr r0 r0 15` (`VEC_RTI`), restore `pc = epc`, drop `isKernelMode = false`, and unmask interrupts.
+  - [x] Automatically mask external hardware interrupts whenever entering Ring 0 traps/interrupts.
+  - [x] On `jalr r0 r0 #15` (`vRti`), restore `pc = epc`, drop `isKernelMode = false`, and unmask interrupts.
 
 ---
 
 ## Phase 2: Microkernel Core & Preemption (`kernel.lx`)
 
-*The smallest possible kernel: getting two hardcoded tasks to preempt each other using timer ticks.*
+_Getting two hardcoded tasks to preempt each other using 50 ms timer ticks._
 
-- [ ] **Vector Table Trampolines (`0x0000`–`0x000F`)**
-  - [ ] `0x0000`: Reset / Boot vector.
-  - [ ] `0x0001`: Panic halt (`jalr r0 r0 1`).
-  - [ ] `0x0002`: System call gate.
-  - [ ] `0x0003`: Segmentation fault handler (prints crashed PID and halts).
-  - [ ] `0x0008`: Timer interrupt tick (`IRQ_TIMER`).
-- [ ] **The Zero-Clobber Register Stash**
-  - [ ] Reserve word `0x003E` in Vector Space.
-  - [ ] Implement `sw r1 [r0 + 62]` on trap entry to free up `r1` without clobbering any register.
-- [ ] **Static Process Control Block (PCB) Pool**
-  - [ ] Allocate a static array of 16-word Pcbs in supervisory RAM (`0x0040`+).
-  - [ ] Implement Pcb fields: `STATE`, `PID`, `NXPC`, `R1`–`R7`, `PBR`, `PLR`, `HEAP_TOP`, `QUANTUM`.
+- [x] **Vector Table Trampolines (`0x00`–`0x0F`)**
+  - [x] `0x00`: `vReset` cold boot vector.
+  - [x] `0x01`: `vPanic` halt (`jalr r0 r0 #1`).
+  - [x] `0x02`: `vSyscall` system call gate.
+  - [x] `0x03`: `vSegv` segmentation fault handler.
+  - [x] `0x08`: `irqTimer` timer interrupt tick.
+- [x] **The Zero-Clobber Register Stash**
+  - [x] Reserve scratch words in Vector Space (`sw r1 [r0 + #62]` / `sw r2 [r0 + #61]`).
+- [ ] **Static Process Control Block (`pcb`) Pool**
+  - [ ] Allocate a static array of 16-word pcbs in Supervisor Space (`0x0040`–`0x2BFF`).
+  - [ ] Implement pcb fields: `pState`, `pPid`, `pNxpc`, `pr1`–`pr7`, `pBase`, `pLimit`, `pTopHeap`, `pQuantum`,
+    `pWaitId`, `pNext`.
 - [ ] **The Context Switcher**
-  - [ ] Save outgoing task registers `r1`–`r7` into `PCB_A`.
-  - [ ] Reprogram hardware `CPU_PBR` and `CPU_PLR` via `0xFFE1`/`0xFFE2` to `PCB_B`.
-  - [ ] Write `PCB_B.nxpc` to `CPU_EPC` (`0xFFE0`).
-  - [ ] Restore incoming task registers `r1`–`r7` from `PCB_B`.
-  - [ ] Execute `jalr r0 r0 15` (`VEC_RTI`) to resume Task B in User Mode!
-- [ ] **100 Hz Preemptive Round-Robin**
-  - [ ] Decrement `PCB_QUANTUM` on each `IRQ_TIMER` tick.
+  - [ ] Save outgoing task registers `r1`–`r7` into `pcbA`.
+  - [ ] Reprogram hardware `cpuPbr` and `cpuPlr` via `0xFFE1`/`0xFFE2` to `pcbB`.
+  - [ ] Write `pcbB.pNxpc` to `cpuEpc` (`0xFFE0`).
+  - [ ] Restore incoming task registers `r1`–`r7` from `pcbB`.
+  - [ ] Execute `jalr r0 r0 #15` (`vRti`) to resume Task B in Ring 1!
+- [ ] **20 Hz (50 ms) Preemptive Round-Robin**
+  - [ ] Decrement `pQuantum` on each `irqTimer` tick.
   - [ ] Switch context when quantum reaches zero.
-  - [ ] **Milestone 1:** Boot two dummy infinite loops in separate memory spaces and verify they take turns executing!
+  - [ ] **Milestone 1:** Boot two dummy infinite loops in separate partitions and verify they take turns executing!
 
 ---
 
-## Phase 3: System Calls & Synchronous IPC
+## Phase 3: System Calls & Synchronous `ipc`
 
 _Giving isolated tasks a safe, controlled way to communicate._
 
-- [ ] **Syscall Entry Gate (`0x0002`)**
-  - [ ] Save caller context to Pcb.
-  - [ ] Switch stack pointer `r6` to ring 0 stack (`0x2DFF`).
-  - [ ] Inspect Syscall ID in `r1` and branch via dispatch table.
+- [ ] **Syscall Entry Gate (`0x02` / `vSyscall`)**
+  - [ ] Save caller context to `pcb`.
+  - [ ] Switch stack pointer `r6` to ascending Ring 0 stack inside Supervisor Space (e.g. `0x2B00`, safely below
+    `0x2C00` synthesis space).
+  - [ ] Inspect syscall id in `r1` and branch via dispatch table.
 - [ ] **Core Lifecycle Syscalls**
-  - [ ] `SYS_YIELD` (`0x0001`): Relinquish remaining time quantum.
-  - [ ] `SYS_EXIT` (`0x0002`): Mark task as `STATE_ZOMBIE` and switch away.
-  - [ ] `SYS_SLEEP` (`0x0004`): Place calling task on a timer wait-queue.
-- [ ] **Synchronous Direct Register IPC**
-  - [ ] `SYS_IPC_CALL` (`0x0005`): Transfer `r3`–`r5` into receiver Pcb and block caller.
-  - [ ] `SYS_IPC_REPLY_WAIT` (`0x0006`): Deliver reply and block server awaiting next request.
+  - [ ] `sysYield` (`0x01`): Relinquish remaining time quantum.
+  - [ ] `sysExit` (`0x02`): Mark task as `stZombie` and switch away.
+  - [ ] `sysSleep` (`0x04`): Place calling task on a timer wait-queue.
+- [ ] **Synchronous Direct Register `ipc`**
+  - [ ] `sysIpcRequest` (`0x05`): Transfer `r3`–`r5` into receiver `pcb` and block caller (`stBlocked`).
+  - [ ] `sysIpcRespond` (`0x06`): Deliver reply and block server awaiting next request.
 - [ ] **Partition Memory Growth**
-  - [ ] `SYS_BRK` (`0x000A`): Validate requested ceiling against stack pointer and adjust `PCB_HEAP_TOP`.
+  - [ ] `sysBrk` (`0x0A`): Validate requested ceiling against stack pointer and adjust `pTopHeap`.
 - [ ] **Cross-Address-Space Transfer**
-  - [ ] `SYS_VM_COPY` (`0x000C`): Validate pointers against caller/target partitions and copy $N$ words.
+  - [ ] `sysVmCopy` (`0x0C`): Validate pointers against caller/target `pLimit` and copy $N$ words.
 
 ---
 
 ## Phase 4: Toolchain & Binary Format Upgrades
 
-_Updating the compiler and standard library so user programs compile to zero-origin logical addresses._
+_Updating the compiler and standard library for `.ln` executables._
 
-- [ ] **LEAF v2 Binary Format (`compiler/src/linking/Header.kt`)**
-  - [ ] Implement formal 8-word header: `MAGIC (0x1E00)`, `VERSION (2)`, `ENTRY`, `CODESZ`, `DATASZ`, `BSS_SZ`, `STKSZ`, `FLAGS`.
-  - [ ] Support `.BSS` dynamic zero-filling in the linker (`ObjectExcreter.kt`).
-- [ ] **Zero-Origin Linking (`Linker.kt`)**
-  - [ ] Update linker default base address from `0x3000` to `0x0000` for userland binaries.
-- [ ] **OS Client Library (`program files/lib/sys.lx`)**
-  - [ ] Write assembly wrappers for all syscalls (`sys_yield`, `sys_exit`, `sys_sleep`, `sys_ipc_call`, `sys_sbrk`, `sys_vm_copy`).
+- [ ] **Leaf v2 (`.ln`) Binary Format (`compiler/src/linking/Header.kt`)**
+  - [ ] Implement 7-word header: `lfMagic (0x1E00)`, `lfVersion (2)`, `lfEntry`, `lfImageSz`, `lfBssSz`, `lfStkSz`,
+    `lfFlags`.
+  - [ ] Support trailing `.bss` zero-allocation in `ObjectExcreter.kt` and `.ln` output in `Linker.kt`.
+- [x] **Zero-Origin Linking (`Linker.kt`)**
+  - [x] Link userland binaries to logical base `0x0000`.
+- [ ] **Client Library (`program files/lib/sys.lx`)**
+  - [ ] Write assembly wrappers for all syscalls (`sysYield`, `sysExit`, `sysSleep`, `sysIpcRequest`, `sysBrk`,
+    `sysVmCopy`).
 - [ ] **Dynamic Heap Upgrades (`program files/lib/alloc.lx`)**
-  - [ ] Hook `alloc()` into `sys_sbrk` so the heap dynamically expands when out of blocks.
+  - [ ] Hook `alloc()` into `sysBrk` so the heap dynamically expands when out of blocks.
 
 ---
 
-## Phase 5: Storage & Filesystem Server (`fs_srv.lx`)
+## Phase 5: Storage & Filesystem Server (`fsSrv.ln`)
 
 _Moving disk control and file structures into an isolated userland service._
 
-- [ ] **RAMDisk Boot Image Window (`0x2E00`–`0x2FFF`)**
-  - [ ] Embed pre-compiled `fs_srv.bin` directly into kernel image space.
-  - [ ] On cold boot, kernel unpacks `fs_srv` into User Partition `0x3000` and dispatches `PID 1`.
-- [ ] **Filesystem Service Implementation (`fs_srv.lx`)**
-  - [ ] Mount physical Block Storage DMA drive (`0xFF80`).
-  - [ ] Verify Superblock (`0x5046` / "PF").
-  - [ ] Implement server loop using `SYS_IPC_REPLY_WAIT`.
-  - [ ] Inode resolution, directory entry traversal, and sector bitmap allocation.
-  - [ ] Use `SYS_VM_COPY` to stream file sectors directly into client memory buffers.
-- [ ] **VFS Client Library (`program files/lib/fs.lx`)**
-  - [ ] Write client wrappers: `fopen`, `fclose`, `fread`, `fwrite`, `fseek`.
+- [ ] **Ramdisk Boot Image Window (`0x2E00`–`0x2FFF`)**
+  - [ ] Embed pre-compiled `fsSrv.ln` (or stage-1 loader) into the boot window (`bootMagic = 0xB0F0`).
+  - [ ] On cold boot, kernel unpacks `fsSrv` into User Partition `0x3000` and dispatches `pid 1`.
+- [ ] **Filesystem Service Implementation (`fsSrv.lx`)**
+  - [ ] Mount physical Block Storage dma drive (`0xFF80`).
+  - [ ] Verify Superblock (`dksbMagic = 0xF11E` / `"File Lx"`).
+  - [ ] Implement server loop using `sysIpcRespond`.
+  - [ ] Inode resolution (`inMode`, `inAbl`), directory entry traversal, and sector bitmap allocation.
+  - [ ] Use `sysVmCopy` to stream file sectors directly into client memory buffers.
+- [ ] **Virtual Filesystem Client Library (`program files/lib/fs.lx`)**
+  - [ ] Write client wrappers: `fsOpen`, `fsClose`, `fsRead`, `fsWrite`, `fsSeek`.
 - [ ] **Stdio Stream Redirection (`program files/lib/io.lx`)**
-  - [ ] Rewire `prints` and `readln` to write to File Descriptor 1 (`stdout`) and read from File Descriptor 0 (`stdin`) via IPC.
+  - [ ] Rewire `prints` and `readln` to write to File Descriptor 1 (`stdout`) and read from File Descriptor 0
+    (`stdin`)
+    via `ipc`.
 
 ---
 
-## Phase 6: The Userland Shell (`psh.lx`)
+## Phase 6: The Userland Shell (`psh.ln`)
 
 _The final milestone: an interactive operator environment._
 
-- [ ] **Interactive REPL**
-  - [ ] Read lines from `stdin` via IPC.
+- [ ] **Interactive Loop**
+  - [ ] Read lines from `stdin` via `ipc`.
   - [ ] Tokenise single-space, comma-free command strings.
 - [ ] **Built-in Command Suite**
   - [ ] `help`: Print supported commands.
-  - [ ] `cd` & `pwd`: Manage working directory inode.
-  - [ ] `ls`: Enumerate directory contents via `fs_srv`.
+  - [ ] `cd` & `pwd`: Manage working directory inode (`cwdInode`).
+  - [ ] `ls`: Enumerate directory contents via `fsSrv`.
   - [ ] `cat`: Stream file contents to `stdout`.
   - [ ] `ps`: Query microkernel task list.
-  - [ ] `kill`: Terminate a process via `SYS_KILL`.
+  - [ ] `kill`: Terminate a process via `sysKill`.
   - [ ] `mem`: Display physical partition utilisation.
   - [ ] `clear`: Reset terminal display.
 - [ ] **Program Spawner**
-  - [ ] Read target `.bin` header, allocate partition via `SYS_SPAWN`, stream segments, and set up `argc`/`argv` stack.
-  - [ ] Synchronous wait via `SYS_WAITPID` (or background execution with `&`).
+  - [ ] Read target `.ln` header, verify `lfMagic`/`lfVersion`, allocate partition via `sysSpawn`, stream segments via
+    `sysVmCopy`, and set up `argc`/`argv` stack.
+  - [ ] Synchronous wait via `sysWaitPid` (or background execution with `&`).
   - [ ] Stream redirection support (`>` and `<`).
-
