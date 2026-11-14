@@ -133,6 +133,46 @@ movi r3 $MXIT        // Max 15-bit Integer (0x7FFF)
 movi r4 $AONS        // All Ones (0xFFFF)
 ```
 
+### Rule 3.4: Character Literals
+
+Use single-quoted character literals instead of raw decimal ascii codes whenever working with text or terminal
+characters:
+
+```assembly
+// GOOD:
+movi r2 'h'
+movi r2 '\n'
+
+// AVOID:
+movi r2 #104 // 'h'
+movi r2 #10  // '\n'
+```
+
+### Rule 3.5: User-Defined Constants (`.equ`)
+
+Declare compile-time constants with `.equ NAME value` (never prefix the declaration with `#`), and reference them with
+`$`
+so they stay visually distinct from memory labels:
+
+```assembly
+.equ CONS_OUT 0xFF00
+.equ SYS_YIELD 0x0001
+
+movi r1 $CONS_OUT
+movi r1 $SYS_YIELD
+```
+
+### Rule 3.6: Compile-Time Arithmetic Expressions
+
+Wrap compile-time expressions (`+`, `-`, `*`, `/`) in parentheses `(...)`. This keeps `[r1 + #0]` register addressing
+unambiguous while allowing inline math for constants, sizes, and label offsets:
+
+```assembly
+.space ($Pcb.size * 8)
+movi r1 (my_table + 4)
+sw r2 [r1 + ($Pcb.pPid + 1)]
+```
+
 ---
 
 ## 4. Memory & Addressing Syntax
@@ -166,9 +206,40 @@ sprite_data:
 	.fill { 0x0000, 0xF800, 0xF800, 0x0000 }
 ```
 
+### Rule 4.3: Struct Definitions (`.struct`)
+
+Define structs using curly braces `{ ... }` with tab-indented `field: size` entries (defaulting to `1` word if omitted).
+Allocate instances with `.space $Name.size` and index fields via `[$reg + $Name.field]`:
+
+```assembly
+.struct Pcb {
+	pState: 1
+	pPid: 1
+	pNxpc: 1
+}
+
+pcb_table: .space ($Pcb.size * 8)
+
+// Accessing instance pointer in r1:
+sw r2 [r1 + $Pcb.pPid]
+```
+
 ---
 
 ## 5. Subroutine Anatomy & ABI Compliance
+
+### Rule 5.1: Bulk Stack Operations (`pushm` / `popm`)
+
+When saving or restoring multiple registers in a subroutine prologue/epilogue, prefer `pushm` and `popm` with identical
+register order—`popm` automatically reverses the pop sequence to preserve lifo stack integrity:
+
+```assembly
+my_subroutine:
+	pushm { r7 r4 r5 }
+	// ... body ...
+	popm { r7 r4 r5 }
+	ret
+```
 
 Every subroutine must follow the **Pistachio Calling Convention**:
 

@@ -38,6 +38,42 @@ If no `main` function is exported, the bootstrap vector defaults to three `halt`
 
 ---
 
+## Cross-File Constant Pre-Scanning (`ConstantScanner`)
+
+Before compiling individual `.lx` files into `ObjectFile` payloads, the toolchain runs
+`ConstantScanner.preScanFiles(...)`
+across all source and `-l` library files in the build. Any `.equ` constants or `.struct` layouts defined in shared files
+(like `lib/constants.lx`) are resolved and passed into every file's `ObjectExcreter`, eliminating unnecessary
+relocations for compile-time constants.
+
+---
+
+## Multi-File Kernel Linking (`assembleAndLinkKernel`)
+
+Unlike userland programs—which use `Linker.kt` to prepend a 3-word `main` jump at logical `0x0000`—kernel builds in
+`-os` mode use `assembleAndLinkKernel`:
+
+* Pins the first kernel file (containing the hardware Vector Table) at physical **`0x0000`** with **no** `main`
+  bootstrap vector.
+* Appends additional `-k` / `--` kernel files and `-l` library modules sequentially right after it, resolving all
+  exports and patching all relocations cleanly across files.
+
+---
+
+### Relocation Types & Patching Formulas
+
+For each entry in an object file's relocation table, the Linker looks up the symbol address in the global `symbolMap`,
+adds any expression `addend` (for `(label + const)` expressions), and computes `Target = SymbolAddress + addend`:
+
+| Type      | Formula                                                      | Purpose                                 |
+|-----------|--------------------------------------------------------------|-----------------------------------------|
+| `ABS_16`  | $\text{Word} \leftarrow \text{Target}$                       | `.fill label` / `(label + offset)`      |
+| `ABS_LUI` | $\text{Upper10} = (\text{Target} \gg 6) \land \text{0x03FF}$ | `movi` and `call` upper address loads   |
+| `ABS_LLI` | $\text{Lower6} = \text{Target} \land \text{0x003F}$          | `movi` and `call` lower address loads   |
+| `REL_7`   | $\text{Offset} = \text{Target} - (\text{pc} + 1)$            | `beq` and `bne` relative branch targets |
+
+---
+
 ## Linker Pass 1: Layout Assignment & Global Symbol Mapping
 
 Pass 1 performs duplicate validation and calculates the logical memory layout for all linked files.

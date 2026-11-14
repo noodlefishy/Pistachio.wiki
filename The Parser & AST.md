@@ -1,126 +1,106 @@
 The **Ink Assembler Parser** (`Parser.kt`) transforms human-readable assembly text (`.lx`) into intermediate machine
-instructions and relocatable object representations.
+instructions, relocatable object representations, and compile-time safety diagnostics.
 
-To maintain clean separation of concerns and eliminate procedural code complexity, the parser employs a 4-stage
-pipeline: **Lexical Analysis**, **AST Construction**, **Pass 1 (Address & Scope Resolution)**, and **Pass 2 (Code &
-Relocation Generation)**.
+To maintain clean separation of concerns, the parser employs a 6-stage pipeline: **Lexical Analysis**, **Pass 0 (
+Constant & Struct Extraction)**, **AST Construction**, **Pass 1 (Branch Relaxation & Scope Resolution)**, **Pass 2 (
+Code & Relocation Generation)**, and **Static Safety Analysis**.
 
 ---
 
 ## Pipeline Overview
 
-```text
- Source Text (.lx)
-        |
-        ▼
-   [ Lexer ]                --> Generates flat Token stream
-        |
-        ▼
- [ TokenReader ]            --> Groups Tokens into line statements
-        |
-        ▼
-[ StatementRegistry ]       --> Constructs Abstract Syntax Tree (AST)
-        |
-        ▼
- [ Parser Pass 1 ]          --> Assigns PCs & scopes local dot-labels (.loop)
-        |
-        ▼
- [ Parser Pass 2 ]          --> Emits hardware Instructions & Relocations
+```mermaid
+flowchart TD
+    Source["Source Text (.lx)"] --> Lexer["Lexer (Token Stream)"]
+    Lexer --> Pass0["Pass 0: ConstantScanner (.equ & .struct)"]
+    Pass0 --> AST["StatementRegistry (AST Construction)"]
+    AST --> Pass1["Pass 1: Iterative Branch Relaxation & Labels"]
+    Pass1 --> Pass2["Pass 2: Hardware Instructions & Relocations"]
+    Pass2 --> Lint["StaticAnalyzer (Safety Warnings)"]
 ```
 
 ---
 
 ## Phase 1: Lexical Analysis (`Lexer.kt`)
 
-The Lexer scans the raw source file sequentially and emits strongly typed `Token` objects. It delegates character
-matching to independent `TokenRule` classes loaded via `SyntaxRegistry.kt`.
+The Lexer scans raw source sequentially and emits strongly typed `Token` objects via `SyntaxRegistry.kt`.
 
 ### Core Rules & Token Types
 
-| Token Class            | Match Pattern / Example                            | Description                                               |
-|:-----------------------|:---------------------------------------------------|:----------------------------------------------------------|
-| `EOLToken`             | `\n` or `\r\n`                                     | End-of-line marker used to split statements.              |
-| `SkipToken`            | `\s+`, `//...`, `/*...*/`, `[`, `]`, `,`, `+`, `#` | Ignored comments, whitespace, and formatting punctuation. |
-| `LabelDefToken`        | `main:`, `.loop:`                                  | Label definition ending in a colon.                       |
-| `RegisterToken`        | `r0` through `r7`                                  | Register identifiers mapped to `RegisterType`.            |
-| `ImmediateToken`       | `10`, `0x1A`, `-5`, `$SBIT`                        | Evaluated 16-bit numerical constants and magic values.    |
-| `OpcodeToken`          | `add`, `movi`, `.fill`                             | Recognized instruction mnemonics and directives.          |
-| `StringLiteralToken`   | `"Hello World\n"`                                  | Text strings enclosed in double quotes.                   |
-| `ArrayLiteralToken`    | `{ 10 20 0x30 my_label }`                          | Inline array literal lists.                               |
-| `SymbolReferenceToken` | `my_var`, `prints`                                 | Fallback rule for variable and label arguments.           |
+| Token Class            | Match Pattern / Example                            | Description                                                      |
+|:-----------------------|:---------------------------------------------------|:-----------------------------------------------------------------|
+| `SkipToken`            | `\s+`, `//...`, `/*...*/`, `[`, `]`, `,`, `+`, `#` | Ignored comments, whitespace, and formatting punctuation.        |
+| `EndOfLineToken`       | `\n` or `\r\n`                                     | End-of-line marker used to split logical statements.             |
+| `StringLiteralToken`   | `"Hello World\n"`                                  | Text strings enclosed in double quotes.                          |
+| `ImmediateToken`       | `10`, `0x1A`, `-5`, `'a'`, `'\n'`, `$SBIT`         | Evaluated 16-bit literals, char literals, and resolved `$` vals. |
+| `BraceToken`           | `{` or `}`                                         | Block delimiters for `.struct`, `.fill { ... }`, `pushm`/`popm`. |
+| `ExpressionToken`      | `($Pcb.size * 8)`, `(my_table + 4)`                | Parenthesised compile-time arithmetic expression.                |
+| `LabelDefToken`        | `main:`, `.loop:`, `pState:`                       | Label or struct field definition ending in a colon.              |
+| `RegisterToken`        | `r0` through `r7`                                  | Register identifiers mapped to `RegisterType`.                   |
+| `ConstantRefToken`     | `$SYS_YIELD`, `$Pcb.pPid`                          | Deferred `$` constant resolved during Pass 0 / Pass 1.           |
+| `MnemonicToken`        | `add`, `movi`, `pushm`, `.equ`, `.struct`, `.fill` | Recognised instruction mnemonics, macros, and directives.        |
+| `SymbolReferenceToken` | `my_var`, `prints`                                 | Fallback rule for variable, struct, and label references.        |
 
 ---
 
-## Phase 2: AST Construction (`Statement`)
+## Phase 2: Pass 0 — `.equ`, `.struct`, and Expressions (`ConstantScanner.kt`)
 
-Statements are represented as subclasses of the abstract `Statement` class. Rather than hardcoding instructions in a
-central loop, each `Statement` class encapsulates its own size calculations and instruction generation rules.
+Before AST statement sizing runs, `ConstantScanner` extracts all `.equ NAME value` declarations and
+`.struct Name { ... }`
+blocks across both single files and multi-file link batches (`ConstantScanner.preScanFiles`).
 
-```kotlin
-abstract class Statement(val line: Int, val col: Int) {
-    var scope: String = ""
-    abstract val size: Int
-    abstract fun generate(context: ParserContext, address: Short): List<Instruction>
-}
-```
-
-### The Statement Registry (`StatementRegistry.kt`)
-
-The parser uses a `TokenReader` stream to pass tokens to factory lambdas mapped in `StatementRegistry.kt`:
-
-* **Hardware Statements (`RRRStatement`, `RRIStatement`, `RIStatement`):** Direct 1-to-1 mappings to hardware
-  instructions (`add`, `nand`, `addi`, `lw`, `sw`, `beq`, `jalr`, `lui`).
-* **Macro Statements (`MacroMovi`, `MacroCall`, `MacroPush`, `MacroPop`, `MacroBlt`, `MacroBgt`, `MacroSub`):**
-  High-level pseudo-instructions that expand into multi-instruction sequences.
-* **Directives (`DirectiveSpace`, `DirectiveFillString`, `DirectiveFillArray`):** Memory reservation and data
-  initialisation directives.
+* Iterative dependency resolution allows constants to reference other constants defined later in the file or in another
+  linked file (such as `lib/constants.lx`).
+* `.struct` blocks export sequential word offsets (`$Name.field`) and total size (`$Name.size`) without emitting
+  instructions.
+* `ExpressionEvaluator.kt` parses `( ... )` expressions using recursive descent (`+`, `-`, `*`, `/`, unary `-`), folding
+  pure constant math immediately and lowering `(label +/- const)` into a relocatable `RelocationTable` entry with an
+  `addend`.
 
 ---
 
-## Phase 3: Pass 1 (Symbol Table & Scope Resolution)
+## Phase 3: AST Construction (`Statement`)
 
-Pass 1 iterates over the AST statements to compute absolute Program Counter (PC) offsets for labels and resolve local
-scoping:
+Statements subclass `Statement`, encapsulating their own sizing and machine-code emission:
 
-### Local Dot-Label Resolution
-
-If a label starts with a dot (`.loop`), the parser prepends the active global label scope to prevent symbol collisions
-across subroutines:
-
-* Global scope: `prints`
-* Local label: `.loop`
-* Symbol Table Entry: `prints.loop`
-
-### Scope Capture
-
-Every `Statement` captures the active `ctx.currentGlobalScope` during parsing. This static scope binding ensures symbol
-resolution in Pass 2 does not rely on global state.
+* **Hardware Statements (`RRRStatement`, `RRIStatement`, `RIStatement`):** 1-to-1 mappings to the 8 opcodes.
+* **Macro Statements (`MacroMovi`, `MacroCall`, `MacroPush`, `MacroPop`, `MacroPushm`, `MacroPopm`, `MacroBlt`,
+  `MacroBgt`, `MacroSub`, etc.):**
+  Expand into multi-word instruction sequences.
+* **Branch Relaxation (`SmartBranchStatement`):** Dynamically switches between 1/2-word relative jumps and 3/4/5-word
+  `jalr` trampolines if a target lies outside `[-64..63]`.
+* **Directives (`DirectiveSpace`, `DirectiveFillString`, `DirectiveFillArray`, `DirectiveFillImmediate`):** Data and
+  memory reservation directives.
 
 ---
 
-## Phase 4: Pass 2 (Code & Relocation Generation)
+## Phase 4: Pass 1 & Pass 2 (Scope, Relaxation & Relocations)
 
-Pass 2 calls `.generate(ctx, currentGenAddress)` on every AST statement in sequence.
-
-### Relocation Registration
-
-If an instruction references an external symbol or absolute label (like `call my_function` or `movi r1, string`), the
-statement calls `resolve()`, which records a `RelocationTable` entry in `ParserContext`:
-
-* `ABS_16`: Raw 16-bit word replacement (used by `.fill label`).
-* `ABS_LUI`: Upper 10-bit address component (used by `movi` and `call`).
-* `ABS_LLI`: Lower 6-bit address component (used by `movi` and `call`).
-* `REL_7`: PC-relative 7-bit signed offset (used by `beq` and `bne`).
+* **Local Dot-Label Scoping:** Labels starting with `.` prepend the active global label (`prints` + `.loop` $\to$
+  `prints.loop`).
+* **Relocation Registration:** Unresolved or relocatable expressions register a
+  `RelocationTable(offset, name, type, addend)`
+  entry (`ABS_16`, `ABS_LUI`, `ABS_LLI`, `REL_7`).
 
 ---
 
-## Error Handling (`CompilationException`)
+## Phase 5: Static Safety Warnings (`StaticAnalyzer.kt`)
 
-If a syntax error occurs during lexing or AST generation, the parser captures the exact token coordinates (`line`,
-`column`) and raw file text, throwing a structured `CompilationException`:
+After Pass 2 completes, `StaticAnalyzer` inspects the AST for common assembly hazards and emits non-fatal yellow
+warnings:
 
-```text
-[COMPILER ERROR] in file 'maths.lx' on line 12:
-    12 | addi r1, r2, @5
-  Error: Unexpected character '@'!!
-```
+| Warning Category        | What It Catches                                                                           |
+|:------------------------|:------------------------------------------------------------------------------------------|
+| `Zero-Register Write`   | Instructions writing results to `r0` (ignoring `nop`, `ret`, `halt`, `b`, and `pop r0`).  |
+| `Immediate Truncation`  | Constants outside `[-64..63]` on `addi`/`subi`/`lw`/`sw` or outside `[0..1023]` on `lui`. |
+| `Invalid Syscall`       | `syscall` immediate `<= 0` or `> 63` (since `syscall #0` jumps to `0x0000` without trap). |
+| `Stack Compare Hazard`  | Passing `r6` (`sp`) to `blt`/`bgt`, which pushes 2 temps onto `r6` before subtracting.    |
+| `Direct SP Mutation`    | Mutating `r6` (`sp`) via non-stack arithmetic (`add`, `lw`, `clr`, etc.).                 |
+| `Redundant Instruction` | `mov rX rX`, `addi rX rX #0`, or `subi rX rX #0`.                                         |
+| `Branching to Data`     | Branching or calling a label defined on a `.fill` or `.space` directive.                  |
+| `Unreachable Code`      | Non-data instructions immediately following `ret`, `halt`, or `b` without a label.        |
+| `Unused Label`          | Local `.dot` labels defined inside a file that are never referenced.                      |
+| `Lost Link Register`    | Subroutine ending in `ret` that invokes `call` without pushing `r7`.                      |
+| `Callee-Saved Clobber`  | Subroutine ending in `ret` that mutates `r4` or `r5` without pushing it first.            |
+| `Stack Imbalance`       | Mismatched static `push`/`pushm` and `pop`/`popm` counts inside a subroutine.             |
+| `LIFO Stack Order`      | Popping two registers in the exact same order they were pushed instead of reverse order.  |
