@@ -19,7 +19,8 @@ When the cpu executes in **Ring 1**:
    translated in hardware:
    $$\text{Physical Address} = \text{Logical Address} + \text{pBase}$$
 3. **Fault & mmio Abort:** Any operation where $\text{Logical Address} \ge \text{pLimit}$, or any unprivileged attempt
-   to access mmio or Ring 0 memory without capability authorisation in `pState`, immediately halts writeback and traps to
+   to access mmio or Ring 0 memory without capability authorisation in `pState`, immediately halts writeback and traps
+   to
    `vSegv` (`0x03`).
 
 ---
@@ -29,13 +30,13 @@ When the cpu executes in **Ring 1**:
 Every process partition is allocated as a contiguous block within physical User Partition Space (`0x3000` to `0xFDFF`),
 ordered from lowest to highest logical offset:
 
-| Segment                    | Logical Address Range         | Growth Direction | Description                                               |
-|----------------------------|-------------------------------|------------------|-----------------------------------------------------------|
-| **Program Code**           | `0x0000` – `leafCodeSz`       | Fixed            | Executable machine code                                   |
-| **Initialised Data & bss** | Above Code – `bssEnd`         | Fixed            | Static globals and zero-filled `bss` segment              |
-| **User Heap**              | `bssEnd` – `pTopHeap`         | Upward           | Dynamic heap expanded toward the stack via `sysBrk`       |
-| **Unallocated Gap**        | `pTopHeap` – `stackBase`      | —                | Free buffer separating dynamic heap from user stack       |
-| **User Stack**             | `stackBase` – `pLimit`        | Upward           | Ascending stack tracked by `r6` (`sp`) toward `pLimit`    |
+| Segment             | Logical Address Range    | Growth Direction | Description                                            |
+|---------------------|--------------------------|------------------|--------------------------------------------------------|
+| **Loaded Image**    | `0x0000` – `lfImageSz`   | Fixed            | Executable machine code mixed with data                |
+| **Trailing BSS**    | `lfImageSz` – `bssEnd`   | Fixed            | Optional zero-filled `bss` segment                     |
+| **User Heap**       | `bssEnd` – `pTopHeap`    | Upward           | Dynamic heap expanded toward the stack via `sysBrk`    |
+| **Unallocated Gap** | `pTopHeap` – `stackBase` | —                | Free buffer separating dynamic heap from user stack    |
+| **User Stack**      | `stackBase` – `pLimit`   | Upward           | Ascending stack tracked by `r6` (`sp`) toward `pLimit` |
 
 ### Stack Direction Standard
 
@@ -54,7 +55,8 @@ ascending**:
 Dynamic memory management (`alloc.lx`) expands its memory pool via `sysBrk` (`0x0A`):
 
 1. The calling thread places the requested logical heap ceiling in `r2`.
-2. The kernel verifies that the requested ceiling neither exceeds the partition limit nor collides with the active stack:
+2. The kernel verifies that the requested ceiling neither exceeds the partition limit nor collides with the active
+   stack:
    $$\text{r2} < \text{pLimit}, \quad \text{r2} + \text{stackSafetyMargin} < \text{Current Logical sp}$$
 3. If valid, the kernel updates `pTopHeap = r2` and returns the new boundary in `r1`.
 4. If the requested break collides with the active ascending stack or exceeds `pLimit`, the call fails with `errNoMem`
@@ -85,16 +87,15 @@ bulk data streaming uses `sysVmCopy` (`0x0C`):
 
 Executable files and resident boot modules use the **Loomy Executable Arbitrary Format version 2**:
 
-| Offset | Identifier    | Size   | Semantic Meaning                                                     |
-|:------:|---------------|:------:|----------------------------------------------------------------------|
-| `0x00` | `leafMagic`   | 1 word | Magic identifier: `0x1E00` ("lx")                                    |
-| `0x01` | `leafVersion` | 1 word | Format revision: `0x0002`                                            |
-| `0x02` | `leafEntry`   | 1 word | Logical entry point offset (relative to `pBase`, typically `0x0000`) |
-| `0x03` | `leafCodeSz`  | 1 word | Executable machine code size in words                                |
-| `0x04` | `leafDataSz`  | 1 word | Initialised data segment size in words                               |
-| `0x05` | `leafBssSz`   | 1 word | Uninitialised zero-fill `bss` segment size in words                  |
-| `0x06` | `leafStkSz`   | 1 word | Initial stack reservation in words                                   |
-| `0x07` | `leafFlags`   | 1 word | Requested ability bitmask (`ablSys*`, `ablDev*`)                     |
+| Offset | Symbol      |  Size  | Semantic Meaning                                                     |
+|:------:|-------------|:------:|----------------------------------------------------------------------|
+| `0x00` | `lfMagic`   | 1 word | Magic identifier: `0x1E00` ("lx")                                    |
+| `0x01` | `lfVersion` | 1 word | Format revision: `0x0002`                                            |
+| `0x02` | `lfEntry`   | 1 word | Logical entry point offset (relative to `pBase`, typically `0x0000`) |
+| `0x03` | `lfImageSz` | 1 word | Total payload words to load from a file (data & code)                |
+| `0x04` | `lfBssSz`   | 1 word | Uninitialised zero-fill `bss` segment size in words                  |
+| `0x05` | `lfStkSz`   | 1 word | Initial stack reservation in words                                   |
+| `0x06` | `lfFlags`   | 1 word | Requested ability bitmask (`ablSys*`, `ablDev*`)                     |
 
 > **Capability Enforcement:** On launch, the kernel intersects `leafFlags` with the on-disk inode's granted ability mask
 > (`inAbl`) before writing flags into `pState`, preventing untrusted binaries from elevating their own hardware access.

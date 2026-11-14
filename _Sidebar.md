@@ -33,7 +33,6 @@
 - [[The Two-Pass Linker]]
 - [[Loomy Executable Arbitrary Format (LEAF)]]
 
-
 ## 5. Operating System (Microkernel)
 
 - [[Context Switching]]
@@ -41,6 +40,6 @@
 - [[Microkernel Core Specification]]
 - [[Virtual Memory & Process Isolation Specification]]
 - [[Microkernel File System Server Protocol]]
-- [[Userland Interactive Shell Specification]]
+- [[Interactive Shell Specification]]
 - [[System Bootstrapping & Init Flow]]
 - [[Ideas]]
