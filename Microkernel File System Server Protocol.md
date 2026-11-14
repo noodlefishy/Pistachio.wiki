@@ -94,7 +94,8 @@ Directory files consist of contiguous 16-word entries:
 
 ## Filesystem Server `ipc` Protocol & Bulk Streaming
 
-Clients communicate with `fsSrv` by invoking `sysIpcRequest` targeting `fsPid` (`1`).
+Clients communicate with `fsSrv` by invoking `sysIpcRequest` targeting `fsPid` (`1`). Kernel `ipc` delivery status is
+returned in `r2`, while `fsSrv` returns operation status and outputs symmetrically in `r3`–`r5`.
 
 ### Cross-Partition Data Transfer Invariant
 
@@ -107,12 +108,12 @@ Because synchronous direct register rendezvous transfers three payload words (`r
 
 ### Command Catalogue
 
-| Opcode (`r3`) | Command    | r4 (`Arg 1`) | r5 (`Arg 2`)                | Reply `r2` | Reply `r3`     | Semantic Operation                              |
+| Opcode (`r3`) | Command    | r4 (`Arg 1`) | r5 (`Arg 2`)                | Reply `r3` | Reply `r4`     | Semantic Operation                              |
 |---------------|------------|--------------|-----------------------------|------------|----------------|-------------------------------------------------|
-| `0x1`         | `fsOpen`   | Path pointer | Mode flags                  | Status     | Allocated `fd` | Open or create a file descriptor                |
-| `0x2`         | `fsClose`  | `fd`         | —                           | Status     | —              | Release an open file descriptor                 |
-| `0x3`         | `fsRead`   | `fd`         | Transfer ptr `[buf, count]` | Status     | Words read     | Read file stream into caller buffer             |
-| `0x4`         | `fsWrite`  | `fd`         | Transfer ptr `[buf, count]` | Status     | Words written  | Write caller buffer words into file stream      |
-| `0x5`         | `fsSeek`   | `fd`         | Word offset                 | Status     | New cursor     | Adjust the active read/write file cursor        |
-| `0x6`         | `fsStat`   | Path pointer | Stat buffer pointer         | Status     | —              | Copy inode metadata into caller stat buffer     |
-| `0x7`         | `fsUnlink` | Path pointer | —                           | Status     | —              | Remove directory entry and decrement link count |
+| `0x1`         | `fsOpen`   | Path pointer | Mode flags                  | Fs status  | Allocated `fd` | Open or create a file descriptor                |
+| `0x2`         | `fsClose`  | `fd`         | —                           | Fs status  | —              | Release an open file descriptor                 |
+| `0x3`         | `fsRead`   | `fd`         | Transfer ptr `[buf, count]` | Fs status  | Words read     | Read file stream into caller buffer             |
+| `0x4`         | `fsWrite`  | `fd`         | Transfer ptr `[buf, count]` | Fs status  | Words written  | Write caller buffer words into file stream      |
+| `0x5`         | `fsSeek`   | `fd`         | Word offset                 | Fs status  | New cursor     | Adjust the active read/write file cursor        |
+| `0x6`         | `fsStat`   | Path pointer | Stat buffer pointer         | Fs status  | —              | Copy inode metadata into caller stat buffer     |
+| `0x7`         | `fsUnlink` | Path pointer | —                           | Fs status  | —              | Remove directory entry and decrement link count |

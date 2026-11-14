@@ -1,9 +1,5 @@
----
 
-### 6. `Ideas.md`
-
-```markdown
-Some fun ideas I was thinking about for the project's kernel (Maybe to be named `L4::hazelnut`).
+Some fun ideas I was thinking about for the project's kernel (maybe to be named `L4::hazelnut`).
 
 ### 1) Core Transfer & Scheduling Fast-Paths
 
@@ -28,15 +24,15 @@ ownership transfers using the same hardware latches:
 
 * **Shared Memory Airlocks:** Both processes map `pbr1`/`plr1` to the same physical chunk concurrently, eliminating
   kernel mediation on data reads/writes.
-  $$\text{Window}_1(p) = \text{Window}_1(\text{fsSrv}) = [\text{pbr}_1, \; \text{plr}_1]$$
+  $$\text{Window}_1 (p) = \text{Window}_1 (\text{fsSrv}) = [\text{pbr}_1, \; \text{plr}_1]$$
 
 * **Memory Gifting ("Hot Potato"):** Moves exclusive ownership of a memory parcel from sender to receiver in two
   register writes, preventing copies and race conditions.
-  $$\text{Window}_1(\text{fsSrv}) \leftarrow \text{Window}_1(p), \quad \text{Window}_1(p) \leftarrow \varnothing$$
+  $$\text{Window}_1 (\text{fsSrv}) \leftarrow \text{Window}_1 (p), \quad \text{Window}_1 (p) \leftarrow \varnothing$$
 
-| Window Mode        |     `p` Access      | `fsSrv` Access | Ideal Use Case                                       |
-|:-------------------|:-------------------:|:--------------:|:-----------------------------------------------------|
-| **Shared Airlock** |     Read/Write      |   Read/Write   | Continuous `io_uring` rings and `stdout` streams     |
+| Window Mode        |       `p` Access        | `fsSrv` Access | Ideal Use Case                                       |
+|:-------------------|:-----------------------:|:--------------:|:-----------------------------------------------------|
+| **Shared Airlock** |       Read/Write        |   Read/Write   | Continuous `io_uring` rings and `stdout` streams     |
 | **Memory Gifting** | Revoked ($\varnothing$) |   Exclusive    | One-off bulk frames, disk sectors, or sprite buffers |
 
 ---
@@ -70,7 +66,7 @@ $$\text{Cache}[h (\text{pid}, \text{r3}, \text{r4}, \text{r5})] \mapsto (\text{r
 
 #### 3.1) Branchless Kernel Route Synthesis
 
-Unused Vector Table entries (`0x0010`–`0x002F`) act as dynamic fast-path portals. At channel setup, the kernel emits a
+Unused Vector Table entries (`0x10`–`0x2F`) act as dynamic fast-path portals. At channel setup, the kernel emits a
 straight-line machine code stub with `pcb` addresses, `pbr`, and `plr` baked into `movi` constants—eliminating loops and
 `beq` checks.
 

@@ -19,8 +19,8 @@ of running a microkernel!!
 
 ## The Register File
 
-The Pistachio cpu contains **8 General Purpose Registers**, alongside four internal system registers used for control
-flow and memory isolation.
+The Pistachio cpu contains **8 General Purpose Registers**, alongside five internal system registers used for control
+flow, interrupt masking, and memory isolation.
 
 | Register            | Name            | Hardware Behaviour                                                                          |
 |:--------------------|:----------------|:--------------------------------------------------------------------------------------------|
@@ -38,6 +38,8 @@ flow and memory isolation.
 - **`plr` (Partition Limit Register):** A 16-bit logical upper limit (partition size). If an unprivileged instruction
   accesses a logical address $\ge \text{plr}$ (outside authorised mmio), the cpu aborts writeback and triggers `vSegv`
   (`0x03`) :C.
+- **`flags` (Status Flags):** Internal interrupt control register (Bit 0 enables/masks hardware `pic` interrupt
+  dispatch).
 
 ---
 
@@ -46,9 +48,10 @@ flow and memory isolation.
 When the cpu executes in User Mode (**Ring 1**), every instruction fetch, load (`lw`), and store (`sw`) follows three
 rules:
 
-1. **Authorised mmio Bypass:** If a load or store targets `0xFE00`–`0xFFFF` and the active thread holds the matching
-   `ablDev*` capability bit in `pState`, hardware bypasses `pbr`/`plr` translation and routes directly to the mmio bus.
-   Unauthorised mmio access traps to `vSegv` (`0x03`).
+1. **Authorised mmio Bypass:** If a data load or store targets a peripheral window inside `0xFE00`–`0xFFFF` and the
+   active thread holds the matching `ablDev*` capability bit in `pState`, hardware bypasses `pbr`/`plr` translation and
+   routes directly to that device. System control registers (`0xFFE0`–`0xFFE3`), `pit` (`0xFF10`–`0xFF13`), and `pic`
+   (`0xFF20`–`0xFF23`) remain strictly Ring 0 only. Unauthorised mmio access traps to `vSegv` (`0x03`).
 2. **Logical Limit Check:** Otherwise, the hardware checks $0 \le \text{Logical Address} < \text{plr}$. If
    $\text{Logical Address} \ge \text{plr}$, execution aborts and traps to `vSegv` (`0x03`).
 3. **Physical Translation:** Valid accesses translate via:

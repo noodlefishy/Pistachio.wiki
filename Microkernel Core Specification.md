@@ -21,7 +21,7 @@ The system has 2 execution rings over $2^{16}$ contiguous addresses:
 During an exception, software trap, or hardware interrupt, the cpu forces **Ring 0**, latches `epc = pc`, masks external
 interrupts, and vectors directly to the absolute address:
 
-$$\text{Target} = \text{Vector Base} + \text{Vector offset}$$
+$$\text{Target} = \text{Vector Base} + \text{Vector Offset}$$
 
 | Vector | Symbol     | Class        | Trigger                                          |
 |--------|------------|--------------|--------------------------------------------------|
@@ -45,24 +45,24 @@ $$\text{Target} = \text{Vector Base} + \text{Vector offset}$$
 
 Concurrency shall be maintained via a static table of 16-word aligned pcbs:
 
-| Word  | Name       | Type    | Description                                       |
-|-------|------------|---------|---------------------------------------------------|
-| `0x0` | `pState`   | Word    | Current thread's execution status & ability flags |
-| `0x1` | `pPid`     | UShort  | Process id ($1 \le \text{pid} \le 2^{16} - 1$)    |
-| `0x2` | `pNxpc`    | Address | Thread resume instruction pointer (latched `epc`) |
-| `0x3` | `pr1`      | Word    | Snapshot `r1` (Argument 1 / Return)               |
-| `0x4` | `pr2`      | Word    | Snapshot `r2` (Argument 2)                        |
-| `0x5` | `pr3`      | Word    | Snapshot `r3` (Argument 3)                        |
-| `0x6` | `pr4`      | Word    | Snapshot `r4` (Callee-saved 1)                    |
-| `0x7` | `pr5`      | Word    | Snapshot `r5` (Callee-saved 2)                    |
-| `0x8` | `pr6`      | Word    | Snapshot `r6` (Stack pointer)                     |
-| `0x9` | `pr7`      | Word    | Snapshot `r7` (Link register)                     |
-| `0xA` | `pBase`    | Address | Physical memory partition lower base (`pbr`)      |
-| `0xB` | `pLimit`   | Address | Partition size / logical upper limit (`plr`)      |
-| `0xC` | `pTopHeap` | Address | Current logical heap ceiling                      |
-| `0xD` | `pQuantum` | Short   | Remaining execution slice ticks                   |
-| `0xE` | `pWaitId`  | Word    | Target pid or ipc rendezvous partner              |
-| `0xF` | `pNext`    | Address | Memory address of next pcb in run queue           |
+| Word  | Name       | Type    | Description                                                              |
+|-------|------------|---------|--------------------------------------------------------------------------|
+| `0x0` | `pState`   | Word    | Bits 0..3: execution state; Bits 4..15: ability bitmask (`lfFlags << 4`) |
+| `0x1` | `pPid`     | UShort  | Process id ($1 \le \text{pid} \le 2^{16} - 1$)                           |
+| `0x2` | `pNxpc`    | Address | Thread resume instruction pointer (latched `epc`)                        |
+| `0x3` | `pr1`      | Word    | Snapshot `r1` (Argument 1 / Return)                                      |
+| `0x4` | `pr2`      | Word    | Snapshot `r2` (Argument 2)                                               |
+| `0x5` | `pr3`      | Word    | Snapshot `r3` (Argument 3)                                               |
+| `0x6` | `pr4`      | Word    | Snapshot `r4` (Callee-saved 1)                                           |
+| `0x7` | `pr5`      | Word    | Snapshot `r5` (Callee-saved 2)                                           |
+| `0x8` | `pr6`      | Word    | Snapshot `r6` (Stack pointer)                                            |
+| `0x9` | `pr7`      | Word    | Snapshot `r7` (Link register)                                            |
+| `0xA` | `pBase`    | Address | Physical memory partition lower base (`pbr`)                             |
+| `0xB` | `pLimit`   | Address | Partition size / logical upper limit (`plr`)                             |
+| `0xC` | `pTopHeap` | Address | Current logical heap ceiling                                             |
+| `0xD` | `pQuantum` | Short   | Remaining execution slice ticks                                          |
+| `0xE` | `pWaitId`  | Word    | Target pid or ipc rendezvous partner                                     |
+| `0xF` | `pNext`    | Address | Memory address of next pcb in run queue                                  |
 
 ### State Encodings
 
@@ -91,59 +91,60 @@ Concurrency shall be maintained via a static table of 16-word aligned pcbs:
 
 ## Microkernel `ipc` Primitives
 
-**Inter-Process Communication** uses direct register rendezvous (in future maybe memory-based alternatives). Data words
-are transferred directly between physical register sets, or pcb snapshots without kernel memory buffering.
+**Inter-Process Communication** uses direct register rendezvous (in future maybe memory-based alternatives). Three
+payload words (`r3`–`r5`) are transferred symmetrically between physical register sets or pcb snapshots without kernel
+memory buffering.
 
 ### 1. `sysIpcRequest`
 
-Transmits a message to a destination process and atomically blocks the caller until a response is sent.
+Transmits a 3-word message to a destination process and atomically blocks the caller until a response is sent.
 
 - **Entry:**
     - `r1`: `0x05` (syscall id)
     - `r2`: Responder process id (`pid`)
-    - `r3`: Data Word 0
-    - `r4`: Data Word 1
-    - `r5`: Data Word 2
+    - `r3`: Request Word 0
+    - `r4`: Request Word 1
+    - `r5`: Request Word 2
 - **Exit:**
     - `r1`: Responder pid
-    - `r2`: Status (`0` = success, Negative = error)
-    - `r3` – `r5`: Response data words
+    - `r2`: Kernel delivery status (`0` = delivered, Negative = kernel error)
+    - `r3` – `r5`: Response Words 0–2 from responder
 
 ### 2. `sysIpcRespond`
 
-Delivers a message to a previously blocked caller and atomically transitions the calling server to `stBlocked` awaiting
-the next incoming invocation.
+Delivers a 3-word reply to a previously blocked caller and atomically transitions the calling server to `stBlocked`
+awaiting the next incoming invocation.
 
 - **Entry:**
     - `r1`: `0x06` (syscall id)
-    - `r2`: Requester pid (`0` = Bypass send phase, enter receive directly)
-    - `r3` – `r5`: Reply data words
+    - `r2`: Requester pid (`0` = bypass send phase, enter receive directly)
+    - `r3` – `r5`: Reply Words 0–2
 - **Exit (when new message arrives):**
     - `r1`: Incoming sender pid
-    - `r2`: Operation code / protocol identifier
-    - `r3` – `r5`: Incoming request data words
+    - `r2`: Kernel delivery status (`0` = incoming request valid, Negative = error)
+    - `r3` – `r5`: Incoming Request Words 0–2 from caller
 
 ---
 
 ## Standard Microkernel Syscall `abi` Directory
 
 All system calls invoke vector `0x02` (`vSyscall`) via `jalr r0 r0 #2`. Registers `r6` and `r7` are preserved across
-system calls.
+system calls; `sysIpcRequest` and `sysIpcRespond` overwrite `r1`–`r5` on return.
 
-|   id   | Name            | r2            | r3          | r4          | r5     | Return                | Formal Description                                  |
-|:------:|:----------------|---------------|-------------|-------------|--------|:----------------------|:----------------------------------------------------|
-| `0x01` | `sysYield`      |               |             |             |        | `0`                   | Relinquish remainder of active time quantum         |
-| `0x02` | `sysExit`       | Status code   |             |             |        | Does not return       | Terminate calling process; transition to `stZombie` |
-| `0x03` | `sysSpawn`      | Entry         | `sp`        | MemWords    |        | New pid or error      | Allocate partition and instantiate new thread       |
-| `0x04` | `sysSleep`      | Duration      |             |             |        | `0`                   | Move calling process to timer wait queue            |
-| `0x05` | `sysIpcRequest` | Responder pid | Data        | Data        | Data   | Sender pid or error   | Synchronous direct message *send-and-wait*          |
-| `0x06` | `sysIpcRespond` | Requester pid | Data        | Data        | Data   | Sender pid or error   | Direct response and wait for next transaction       |
-| `0x07` | `sysDevRead`    | Dev id        | RegOffset   |             |        | Word value or error   | Mediated read of mmio peripheral                    |
-| `0x08` | `sysDevWrite`   | Dev id        | RegOffset   | Value       |        | `0` or error          | Mediated write to mmio peripheral                   |
-| `0x09` | `sysWaitPid`    | Target pid    |             |             |        | Exit code or error    | Await termination of child process                  |
-| `0x0A` | `sysBrk`        | Heap ceiling  |             |             |        | New heap top or error | Expand/shrink process dynamic heap boundary         |
-| `0x0B` | `sysKill`       | Target pid    | Kill status |             |        | `0` or error          | Forcibly terminate and reclaim a target thread      |
-| `0x0C` | `sysVmCopy`     | Target pid    | Source      | Destination | Length | Words copied or error | Cross-address-space copy                            |
+|   id   | Name            | r2            | r3          | r4          | r5        | Return                | Formal Description                                  |
+|:------:|:----------------|---------------|-------------|-------------|-----------|:----------------------|:----------------------------------------------------|
+| `0x01` | `sysYield`      |               |             |             |           | `0`                   | Relinquish remainder of active time quantum         |
+| `0x02` | `sysExit`       | Status code   |             |             |           | Does not return       | Terminate calling process; transition to `stZombie` |
+| `0x03` | `sysSpawn`      | Entry         | `sp`        | MemWords    | Abilities | New pid or error      | Allocate partition and instantiate new thread       |
+| `0x04` | `sysSleep`      | Duration      |             |             |           | `0`                   | Move calling process to timer wait queue            |
+| `0x05` | `sysIpcRequest` | Responder pid | Word 0      | Word 1      | Word 2    | Responder pid / error | Synchronous direct message *send-and-wait*          |
+| `0x06` | `sysIpcRespond` | Requester pid | Word 0      | Word 1      | Word 2    | Sender pid / error    | Direct response and wait for next transaction       |
+| `0x07` | `sysDevRead`    | Dev id        | RegOffset   |             |           | Word value or error   | Mediated read of mmio peripheral                    |
+| `0x08` | `sysDevWrite`   | Dev id        | RegOffset   | Value       |           | `0` or error          | Mediated write to mmio peripheral                   |
+| `0x09` | `sysWaitPid`    | Target pid    |             |             |           | Exit code or error    | Await termination of child process                  |
+| `0x0A` | `sysBrk`        | Heap ceiling  |             |             |           | New heap top or error | Expand/shrink process dynamic heap boundary         |
+| `0x0B` | `sysKill`       | Target pid    | Kill status |             |           | `0` or error          | Forcibly terminate and reclaim a target thread      |
+| `0x0C` | `sysVmCopy`     | Target pid    | Source      | Destination | Length    | Words copied or error | Cross-address-space copy                            |
 
 ---
 

@@ -35,8 +35,12 @@
 
 Writing to this register triggers immediate hardware dma data transfers:
 
-* `1`: **Read Sector(s):** Copies `DISK_COUNT` sectors from virtual disk into ram at `DISK_ADDR`.
-* `2`: **Write Sector(s):** Copies `DISK_COUNT` sectors from ram at `DISK_ADDR` to the virtual disk file.
+* `1`: **Read Sector (s):** Copies `DISK_COUNT` sectors from virtual disk into memory at `DISK_ADDR`.
+* `2`: **Write Sector (s):** Copies `DISK_COUNT` sectors from memory at `DISK_ADDR` to the virtual disk file.
+
+> **Ring 1 Translation Invariant:** When triggered by an authorised Ring 1 driver (`ablDevStorage`), hardware translates
+> `DISK_ADDR + pbr` and verifies `(DISK_ADDR + DISK_COUNT * 256) <= plr`. Out-of-bounds transfers abort and trigger
+> `vSegv` (`0x03`).
 
 ### 2. `DISK_STUS` (`0xFF84`) Bitflags
 
@@ -87,7 +91,7 @@ load_boot_sector:
 	// 1. Set Sector Number = 0
 	sw r0 [r2 + #0] // DISK_SECT = 0
 
-	// 2. Set Destination RAM Address = 0x1000
+	// 2. Set Destination Address = 0x1000 (logical in Ring 1)
 	movi r1 0x1000
 	sw r1 [r2 + #1] // DISK_ADDR = 0x1000
 

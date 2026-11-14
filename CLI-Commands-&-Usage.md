@@ -1,4 +1,3 @@
-
 The `lx` (Loomy Executable) command-line driver is the all-in-one toolchain for the Pistachio project. It acts as the
 assembler, linker, disassembler, and hardware emulator.
 
@@ -43,7 +42,7 @@ Compiles a single `.lx` source file into raw machine code. It does not resolve e
 
 ### Run Binary (`-r`)
 
-Loads a pre-compiled `.ln` (or `.bin` / `.hex`) executable into the Virtual Machine's memory and runs it.
+Loads a pre-compiled `.ln` (or `.bin` / `.hex`) executable into the virtual machine's memory and runs it.
 
 ```bash
 ./lx -r program.ln
@@ -124,13 +123,8 @@ Once inside `(lx-dbg) >`, you can use the following commands:
 * `xvon <target> [count]` : Print a Smart Disassembly memory dump.
 * `t` / `trace` : Print the history of the last executed instructions.
 
-```
+--- START OF FILE Interactive Debugger (lx-dbg) Reference.md ---
 
----
-
-### 19. `Interactive Debugger (lx-dbg) Reference.md`
-
-```markdown
 The **`lx-dbg`** interactive debugger is a live debugging prompt integrated directly into the Pistachio Toolchain. It
 hooks into the cpu's fetch-decode-execute loop to provide instruction stepping, hardware register tracing, live memory
 disassembly, and symbol-aware breakpoints.
@@ -139,8 +133,8 @@ disassembly, and symbol-aware breakpoints.
 
 ## Attaching the Debugger
 
-Append the `--debug` flag to any execution command (`-i` to run from source, `-r` to run pre-compiled `.ln` binaries,
-or `-os` to debug kernel + userland):
+Append the `--debug` flag to any execution command (`-i` to run from source, `-r` to run pre-compiled `.ln` binaries, or
+`-os` to debug kernel + userland):
 
 ```bash
 # Compile, link, and attach debugger at logical entry point 0x0000 (pbr = 0x3000)
@@ -260,7 +254,7 @@ xvon [target] [count]
 
 ```text
 (lx-dbg) > xvon 0x0000 4
---- Von Numan Memory Dump ---
+--- Von Neumann Memory Dump ---
 	0x0000: 7CE0 3F83        //              movi R7, 0x0003 (#3)
 	0x0002: E380             //              jalr R0, R7, 0
 	0x0003: 7DC0 3F0A        // main:        movi R6, 0x000A (#10)

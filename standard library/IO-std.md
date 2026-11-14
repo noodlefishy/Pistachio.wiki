@@ -2,21 +2,21 @@
 
 # Terminal Console I/O (`lib/io.lx`)
 
-The **IO** library manages text streaming and keyboard polling routines, interfacing directly with the Terminal Console
-MMIO controller (`0xFF00`–`0xFF02`).
+The **IO** library manages text streaming and keyboard polling routines, interfacing with either the Terminal Console
+mmio controller (`0xFF00`–`0xFF02`) or microkernel standard streams.
 
 ---
 
 ## Bare-Metal vs Operating System Mode
 
-- **Bare-Metal Mode:** Routines write directly to MMIO `0xFF00` and read from `0xFF01`.
+- **Bare-Metal Mode:** Routines write directly to mmio `0xFF00` and read from `0xFF01`.
 - **OS Mode (Microkernel):** Unprivileged user processes cannot touch `0xFF00` directly. Instead, `prints` and `readln`
-  stream data through **Standard Output (FD 1)** and **Standard Input (FD 0)** via microkernel IPC calls to the Console
-  Server.
+  stream data through **Standard Output (`fd 1`)** and **Standard Input (`fd 0`)** via microkernel `ipc` calls
+  (`fsWrite`
+  / `fsRead` or the Console Server).
 
-> **The Redirection Superpower:** Because OS mode uses abstract file descriptors instead of hardcoded MMIO addresses,
+> **The Redirection Superpower:** Because os mode uses abstract file descriptors instead of hardcoded mmio addresses,
 > your programs automatically support shell redirection (`program > output.txt`) and pipeline chaining!!
-
 
 ---
 
@@ -24,8 +24,8 @@ MMIO controller (`0xFF00`–`0xFF02`).
 
 | Subroutine & Signature                   | Description                                           | Clobbers | Ownership                                     |
 |------------------------------------------|-------------------------------------------------------|:--------:|-----------------------------------------------|
-| `prints(r1: String) -> Unit`             | Streams null-terminated string to MMIO `0xFF00`.      | `r1, r2` | Non-allocating.                               |
-| `readln(r1: CharArray) -> r1: CharArray` | Reads keyboard input into buffer until Enter (`\n`).  | `r2, r3` | Returns original buffer pointer.              |
+| `prints(r1: String) -> Unit`             | Streams null-terminated string to console or `fd 1`.  | `r1, r2` | Non-allocating.                               |
+| `readln(r1: CharArray) -> r1: CharArray` | Reads input from console or `fd 0` until `\n`.        | `r2, r3` | Returns original buffer pointer.              |
 | `readln_dynamic() -> r1: CharArray`      | Reads arbitrary-length input, doubling heap capacity. | `r2, r3` | **Caller owns buffer:** Must call `free(r1)`. |
 
 ---

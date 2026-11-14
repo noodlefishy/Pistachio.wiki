@@ -14,17 +14,19 @@ $$0 \le \text{Logical Address} < \text{pLimit}$$
 
 When the cpu executes in **Ring 1**:
 
-1. **Authorised mmio Bypass:** If a data load (`lw`) or store (`sw`) targets an mmio register in `0xFE00`–`0xFFFF` and
-   the active thread holds the matching `ablDev*` capability bit in `pState`, hardware bypasses `pbr`/`plr` translation
-   and routes directly to the mmio bus. Unauthorised mmio access immediately traps to `vSegv` (`0x03`).
+1. **Authorised mmio Bypass:** If a data load (`lw`) or store (`sw`) targets an mmio register inside an allowed device
+   range and the active thread holds the matching `ablDev*` capability bit in `pState`, hardware bypasses `pbr`/`plr`
+   translation and routes directly to that device. Ring 0 system devices (`0xFFE0`–`0xFFE3`, `pit` `0xFF10`–`0xFF13`,
+   and `pic` `0xFF20`–`0xFF23`) are strictly Ring 0 only and never exposed via `ablDev*`. Any unauthorised mmio access
+   immediately traps to `vSegv` (`0x03`).
 2. **Limit Enforcement:** For all non-authorised memory accesses and instruction fetches, the logical address must
    satisfy:
    $$0 \le \text{Logical Address} < \text{pLimit}$$
 3. **Dynamic Translation:** Valid instruction fetches, loads (`lw`), stores (`sw`), and user-initiated dma offsets are
    translated in hardware:
    $$\text{Physical Address} = \text{Logical Address} + \text{pBase}$$
-4. **Fault Abort:** Any operation where $\text{Logical Address} \ge \text{pLimit}$ (outside authorised mmio) or any
-   unprivileged attempt to access Ring 0 memory immediately halts writeback and traps to `vSegv` (`0x03`).
+4. **Fault Abort:** Any operation where $\text{Logical Address} \ge \text{pLimit}$ (outside authorised device mmio) or
+   any unprivileged attempt to access Ring 0 memory immediately halts writeback and traps to `vSegv` (`0x03`).
 
 ---
 
@@ -100,8 +102,9 @@ Executable files (`.ln`) and resident boot modules use the **Loomy Executable Ar
 | `0x05` | `lfStkSz`   | 1 word | Initial stack reservation in words                                   |
 | `0x06` | `lfFlags`   | 1 word | Requested ability bitmask (`ablSys*`, `ablDev*`)                     |
 
-> **Capability Enforcement:** On launch, the kernel intersects `lfFlags` with the on-disk inode's granted ability mask
-> (`inAbl`) before writing flags into `pState`, preventing untrusted binaries from elevating their own hardware access.
+> **Capability Enforcement:** On launch, the loader computes `effectiveCaps = lfFlags & inAbl` and passes it in `r5` of
+> `sysSpawn` (`0x03`). The kernel constrains `effectiveCaps` by the caller's rights and stores `(effectiveCaps << 4)`
+> into the upper bits of `pState`, preventing untrusted binaries from elevating their own hardware access.
 
 ---
 

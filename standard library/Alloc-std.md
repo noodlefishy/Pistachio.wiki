@@ -7,12 +7,12 @@ boundary tags.
 
 ---
 
-## Expandable Dynamic Heap (`SYS_BRK`)
+## Expandable Dynamic Heap (`sysBrk`)
 
 In bare-metal mode, `alloc` operates inside a static reserved buffer.
 
-Under the Pistachio microkernel, when the free block list is exhausted, `alloc` automatically invokes **`SYS_BRK` (
-`0x000A`)** to request that the kernel expand the process's partition ceiling upward toward the stack!
+Under the Pistachio microkernel, when the free block list is exhausted, `alloc` automatically invokes **`sysBrk`
+(`0x0A`)** to request that the kernel expand `pTopHeap` upward toward the stack!
 
 ---
 
@@ -21,19 +21,19 @@ Under the Pistachio microkernel, when the free block list is exhausted, `alloc` 
 Every allocated block on the heap is preceded by a 1-word metadata header at $\text{payload address} - 1$:
 
 * **Bits 15–1:** Block size in words (always aligned to an even number of words).
-* **Bit 0:** Allocation status flag (`1` = USED, `0` = FREE).
+* **Bit 0:** Allocation status flag (`1` = Used, `0` = Free).
 * A terminal header containing `0x0000` marks the end of the heap.
 
 ---
 
 ## API Summary
 
-| Subroutine & Signature                | Description                                             | Clobbers | Ownership                                                       |
-|---------------------------------------|---------------------------------------------------------|----------|-----------------------------------------------------------------|
-| `heap_init() -> Unit`                 | Initialises the internal heap space and end sentinel.   | `r1, r2` | Must be called before `alloc`.                                  |
-| `alloc(r1: Short) -> r1: ShortArray?` | Allocates a memory block of the requested size.         | `r2, r3` | **Caller owns memory:** Must call `free(r1)`. Returns 0 on OOM. |
-| `free(r1: ShortArray?) -> Unit`       | Returns an allocated block to the free pool.            | `r2, r3` | Safe if `r1 == 0` (NULL).                                       |
-| `sbrk(r1: Short) -> r1: Addr?`        | Requests partition expansion from kernel via `SYS_BRK`. | `r2`     |                                                                 |
+| Subroutine & Signature                | Description                                            | Clobbers | Ownership                                                         |
+|---------------------------------------|--------------------------------------------------------|----------|-------------------------------------------------------------------|
+| `heap_init() -> Unit`                 | Initialises the internal heap space and end sentinel.  | `r1, r2` | Must be called before `alloc`.                                    |
+| `alloc(r1: Short) -> r1: ShortArray?` | Allocates a memory block of the requested size.        | `r2, r3` | **Caller owns memory:** Must call `free(r1)`. Returns `0` on oom. |
+| `free(r1: ShortArray?) -> Unit`       | Returns an allocated block to the free pool.           | `r2, r3` | Safe if `r1 == 0` (null).                                         |
+| `sbrk(r1: Short) -> r1: Addr?`        | Requests partition expansion from kernel via `sysBrk`. | `r2`     | Expands `pTopHeap` when heap pool is exhausted.                   |
 
 ---
 
@@ -65,3 +65,4 @@ main:
 
 stack:
 	.space 100
+```

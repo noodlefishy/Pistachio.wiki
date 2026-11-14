@@ -2,7 +2,7 @@
 
 # Programmable Interrupt Controller (`pic`) Specification
 
-The **Programmable Interrupt Controller** arbitrates prioritised hardware interrupt lines (`irq 0`–`7`) and dispatches
+The **Programmable Interrupt Controller** arbitrates prioritised hardware interrupt lines (`irq 0`–`6`) and dispatches
 asynchronous cpu traps into the microkernel Vector Table.
 
 ## Overview
@@ -15,27 +15,32 @@ asynchronous cpu traps into the microkernel Vector Table.
 
 ## Register Map
 
-| Address  | Name        | Access Type | Description                                                       |
-|:---------|:------------|:------------|:------------------------------------------------------------------|
-| `0xFF20` | `PIC_MASK`  | Read/Write  | **Interrupt Mask:** Bitmask to enable/disable individual lines.   |
-| `0xFF21` | `PIC_PEND`  | Read-Only   | **Pending Lines:** Bitfield of active hardware interrupt lines.   |
-| `0xFF22` | `PIC_EOI`   | Write-Only  | **End of Interrupt:** Acknowledges and clears an active line.     |
-| `0xFF23` | `PIC_VBASE` | Read/Write  | **Vector Base:** Starting offset in Vector Space (`0x0008`).      |
+| Address  | Name        | Access Type | Description                                                     |
+|:---------|:------------|:------------|:----------------------------------------------------------------|
+| `0xFF20` | `PIC_MASK`  | Read/Write  | **Interrupt Mask:** Bitmask to enable/disable individual lines. |
+| `0xFF21` | `PIC_PEND`  | Read-Only   | **Pending Lines:** Bitfield of active hardware interrupt lines. |
+| `0xFF22` | `PIC_EOI`   | Write-Only  | **End of Interrupt:** Acknowledges and clears an active line.   |
+| `0xFF23` | `PIC_VBASE` | Read/Write  | **Vector Base:** Starting offset in Vector Space (`0x0008`).    |
 
 ---
 
 ## Hardware Interrupt Line Assignments
 
-The controller supports up to 8 prioritised hardware interrupt lines:
+The controller supports up to 7 usable hardware interrupt lines when `PIC_VBASE = 0x08`:
 
-| Line      | Source Device                     | Vector | Description                                  |
-|:----------|:----------------------------------|:------:|:---------------------------------------------|
-| **`0`**   | Programmable Interval Timer (pit) | `0x08` | Preemptive os clock tick (`irqTimer`).       |
-| **`1`**   | Terminal Console                  | `0x09` | Key pressed on host keyboard (`irqCons`).    |
-| **`2`**   | Pixastachio Display               | `0x0A` | Vertical blanking frame ready (`irqDisp`).   |
-| **`3`**   | Block Storage Drive               | `0x0B` | Dma sector transfer completed (`irqDma`).    |
-| **`4`**   | Hardware Socket Controller        | `0x0C` | Network packet received (`irqNet`).          |
-| **`5`–`7`** | *Reserved*                      | `0x0D`–`0x0F` | Available for expansion peripherals.   |
+| Line        | Source Device                     |    Vector     | Description                                 |
+|:------------|:----------------------------------|:-------------:|:--------------------------------------------|
+| **`0`**     | Programmable Interval Timer (pit) |    `0x08`     | Preemptive os clock tick (`irqTimer`).      |
+| **`1`**     | Terminal Console                  |    `0x09`     | Key pressed on host keyboard (`irqCons`).   |
+| **`2`**     | Pixastachio Display               |    `0x0A`     | Vertical blanking frame ready (`irqDisp`).  |
+| **`3`**     | Block Storage Drive               |    `0x0B`     | Dma sector transfer completed (`irqDma`).   |
+| **`4`**     | Hardware Socket Controller        |    `0x0C`     | Network packet received (`irqNet`).         |
+| **`5`–`6`** | *Reserved*                        | `0x0D`–`0x0E` | Available for expansion peripherals.        |
+| **`7`**     | *Unusable (`vRti` conflict)*      |    `0x0F`     | Collides with software trap `#15` (`vRti`). |
+
+> **Vector `0x0F` Guard:** When `PIC_VBASE` is `0x08`, hardware line `7` must remain masked off because
+> `0x08 + 7 = 0x0F`,
+> which is reserved by hardware for `vRti` (`jalr r0 r0 #15`).
 
 ---
 
