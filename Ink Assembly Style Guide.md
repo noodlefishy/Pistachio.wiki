@@ -98,13 +98,13 @@ Leave **at least one empty line** between subroutines, logical phases, and data 
 * The `#` character is optional for decimal and hexadecimal numbers, but when used, keep it directly attached to the
   value without spaces:
   ```assembly
-  addi r1 r1 1        // Good
+  addi r1 r1 1        // BAD
   addi r1 r1 #1       // Good
   addi r1 r1 # 1      // BAD
   ```
 * Negative numbers should attach the sign immediately:
   ```assembly
-  addi r1 r1 -1       // Good
+  addi r1 r1 -1       // BAD
   addi r1 r1 #-1      // Good
   ```
 
