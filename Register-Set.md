@@ -10,7 +10,7 @@ different programmes share conventions for interoperability:
 | Register | Mnemonic | Hardware Behaviour                       | Software Role (`abi`)                                        |
 |:---------|:---------|:-----------------------------------------|:-------------------------------------------------------------|
 | **`r0`** | `zr`     | **Zero Register**. Hardwired to `0x0000` | Used for clearing registers, constant comparisons, and jumps |
-| **`r1`** | `a1``    | Read/Write                               | First subroutine argument, primary return value, syscall id  |
+| **`r1`** | `a1`    | Read/Write                               | First subroutine argument, primary return value, syscall id  |
 | **`r2`** | `a2`     | Read/Write                               | Second subroutine argument, ipc responder/requester pid      |
 | **`r3`** | `a3`     | Read/Write                               | Third subroutine argument, ipc payload word 0                |
 | **`r4`** | `t1`     | Read/Write                               | Scratch / temporary register (callee-saved), ipc word 1      |
