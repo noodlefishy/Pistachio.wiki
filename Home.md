@@ -4,6 +4,7 @@
 > Designed to **demystify low-level systems**, compiler design, computer architecture, and bare-metal programming.
 ---
 
+
 ## Architecture Overview
 
 * **Word Size:** 16-bit native data paths, registers, and memory addresses.
@@ -28,6 +29,9 @@ Choose your path depending on what you want to explore:
   disassembling (`-d`), kernel boot (`-os`), and profiling (`--profile`).
 * **[[Interactive Debugger (lx-dbg) Reference]]** — Step through instructions live, inspect registers, and trace memory
   with the built-in interactive prompt.
+* **[[VS Code Extension]]** — Syntax highlighting, workspace label/`$struct` completions, InkDoc & MMIO hovers,
+  navigation, and **[[Ink Extension Diagnostics]]**.
+
 
 ### 2. The Hardware & Architecture Track
 

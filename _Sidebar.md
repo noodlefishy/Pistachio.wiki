@@ -9,6 +9,8 @@
 - [[Getting Started: Hello World]]
 - [[CLI Commands & Usage]]
 - [[Interactive Debugger (lx-dbg) Reference]]
+- [[VS Code Extension]]
+- [[Ink Extension Diagnostics]]
 
 ## 2. Hardware Specs
 
